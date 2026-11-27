@@ -1,0 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --brand-50: 237 248 248;
+  --brand-100: 211 237 239;
+  --brand-200: 168 219 223;
+  --brand-300: 116 194 202;
+  --brand-400: 62 162 176;
+  --brand-500: 31 132 149;
+  --brand-600: 23 106 122;
+  --brand-700: 19 86 101;
+  --brand-800: 16 70 84;
+  --brand-900: 13 55 67;
+  --brand-950: 8 38 47;
+
+  --accent-50: 255 248 234;
+  --accent-100: 255 237 199;
+  --accent-200: 253 216 138;
+  --accent-300: 251 192 91;
+  --accent-400: 247 169 59;
+  --accent-500: 232 145 42;
+  --accent-600: 197 117 28;
+  --accent-700: 156 89 25;
+  --accent-800: 123 69 26;
+  --accent-900: 99 57 23;
+
+  --ink-50: 244 248 249;
+  --ink-100: 230 237 239;
+  --ink-200: 206 217 220;
+  --ink-300: 169 186 192;
+  --ink-400: 131 153 161;
+  --ink-500: 98 125 135;
+  --ink-600: 74 104 115;
+  --ink-700: 51 83 93;
+  --ink-800: 28 61 71;
+  --ink-900: 16 42 51;
+  --ink-950: 11 28 36;
+
+  --surface-base: 246 249 249;
+  --surface-raised: 255 255 255;
+  --surface-sunken: 237 243 244;
+  --surface-border: 220 230 232;
+
+  --success: 22 122 74;
+  --success-light: 231 246 238;
+  --success-dark: 14 92 55;
+
+  --warning: 163 95 8;
+  --warning-light: 255 244 222;
+  --warning-dark: 124 71 6;
+
+  --danger: 179 38 30;
+  --danger-light: 253 236 236;
+  --danger-dark: 138 29 23;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+}
+
+body {
+  min-height: 100vh;
+  background-color: rgb(var(--surface-base));
+  color: rgb(var(--ink-900));
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: rgb(var(--accent-200));
+  color: rgb(var(--ink-950));
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--accent-600));
+  outline-offset: 2px;
+}
+
+@layer components {
+  .dg-container {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12;
+  }
+
+  .dg-focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 focus-visible:ring-offset-white;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
