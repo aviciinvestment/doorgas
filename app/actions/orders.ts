@@ -14,6 +14,7 @@ import {
   type FieldErrors,
 } from "@/lib/http";
 import { sendOrderEmail } from "@/lib/mail";
+import { getSiteSettings } from "@/lib/site-settings";
 import { DELIVERY_FEE, calculateOrderTotals, formatNaira, toDecimal } from "@/lib/money";
 import { orderSchema } from "@/lib/validation";
 
@@ -112,7 +113,12 @@ async function sendOrderPlacementEmails(args: {
   const trackingUrl = `${appBaseUrl()}/customer/orders/${encodeURIComponent(args.reference)}`;
   const locationUrl = mapUrl(args.latitude, args.longitude, args.deliveryAddress);
   const recipients = new Set<string>([args.vendorEmail.toLowerCase()]);
-  const dispatchEmail = process.env.DISPATCH_EMAIL?.trim().toLowerCase() || process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  let dispatchEmail = process.env.DISPATCH_EMAIL?.trim().toLowerCase() || process.env.ADMIN_EMAIL?.trim().toLowerCase() || "";
+  try {
+    const settings = await getSiteSettings();
+    if (settings.dispatchEmail?.trim()) dispatchEmail = settings.dispatchEmail.trim().toLowerCase();
+    else if (settings.supportEmail?.trim()) dispatchEmail = settings.supportEmail.trim().toLowerCase();
+  } catch { /* env fallback */ }
   if (dispatchEmail) recipients.add(dispatchEmail);
 
   // If no explicit dispatch email is configured, do not mass-email all riders.

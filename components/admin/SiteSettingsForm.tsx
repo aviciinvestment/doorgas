@@ -20,7 +20,7 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettings }) {
         <Input id="supportLocation" name="supportLocation" label="Location / based in" defaultValue={settings.supportLocation} />
         <Input id="supportHours" name="supportHours" label="Support hours" defaultValue={settings.supportHours} />
       </div>
-      <Input id="dispatchEmail" name="dispatchEmail" label="Dispatch/rider notification email" type="email" defaultValue={settings.dispatchEmail} helperText="Receives new order and acceptance emails. Falls back to ADMIN_EMAIL if empty." />
+      <Input id="dispatchEmail" name="dispatchEmail" label="Dispatch/rider notification email" type="email" defaultValue={settings.dispatchEmail} helperText="Receives new order and acceptance emails. Saved in admin settings; used for order notifications." />
       <Textarea id="footerTagline" name="footerTagline" label="Footer tagline" rows={3} defaultValue={settings.footerTagline} />
       <Input id="footerNote" name="footerNote" label="Footer note" defaultValue={settings.footerNote} />
       <Input id="heroTitle" name="heroTitle" label="Homepage hero title" defaultValue={settings.heroTitle} />

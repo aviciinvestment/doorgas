@@ -248,11 +248,13 @@ model VendorPrice {
   vendorId    String
   vendor      VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   pricePerKg  Decimal       @db.Decimal(12, 2)
+  active      Boolean       @default(true)
   effectiveAt DateTime      @default(now())
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
   @@index([vendorId, effectiveAt])
+  @@index([vendorId, active])
 }
 
 model Follow {
@@ -506,3 +508,4 @@ model SiteSetting {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+

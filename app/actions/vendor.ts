@@ -12,6 +12,7 @@ import {
   type FieldErrors,
 } from "@/lib/http";
 import { sendOrderEmail } from "@/lib/mail";
+import { getSiteSettings } from "@/lib/site-settings";
 import { toDecimal } from "@/lib/money";
 import { canTransition } from "@/lib/order-status";
 import { priceSchema, vendorProfileSchema } from "@/lib/validation";
@@ -215,6 +216,7 @@ export async function setVendorPriceAction(
         data: {
           vendorId: profile.id,
           pricePerKg: price,
+          active: true,
           effectiveAt,
         },
       });
@@ -345,7 +347,8 @@ export async function advanceOrderAction(
           const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full.deliveryAddress)}`;
           const recipients = new Set<string>();
           if (full.customer.email) recipients.add(full.customer.email.toLowerCase());
-          const dispatch = process.env.DISPATCH_EMAIL?.trim().toLowerCase() || process.env.ADMIN_EMAIL?.trim().toLowerCase();
+          let dispatch = process.env.DISPATCH_EMAIL?.trim().toLowerCase() || process.env.ADMIN_EMAIL?.trim().toLowerCase() || "";
+          try { const s = await getSiteSettings(); dispatch = (s.dispatchEmail || s.supportEmail || dispatch).trim().toLowerCase(); } catch {}
           if (dispatch) recipients.add(dispatch);
           const riderEmail = full.delivery?.personnel?.user?.email?.toLowerCase();
           if (riderEmail) recipients.add(riderEmail);

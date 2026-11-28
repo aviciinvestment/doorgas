@@ -83,6 +83,7 @@ export function getVendorProfile(userId: string) {
         select: {
           id: true,
           pricePerKg: true,
+          active: true,
           effectiveAt: true,
           createdAt: true,
         },

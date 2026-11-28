@@ -14,13 +14,13 @@ export type SiteSettings = {
 };
 
 export const defaultSiteSettings: SiteSettings = {
-  supportEmail: "hello@doorgas.ng",
+  supportEmail: "victorychibuakunna@gmail.com",
   supportPhone: "",
   supportLocation: "Onitsha, Anambra State, Nigeria",
   supportHours: "Monday to Saturday, 8:00am to 6:00pm WAT",
   footerTagline: "A trusted marketplace for cooking gas. Discover verified businesses, compare prices, follow the ones you trust and order for delivery.",
   footerNote: "Built for Onitsha, designed to grow across Nigeria.",
-  dispatchEmail: "",
+  dispatchEmail: "victorychibuakunna@gmail.com",
   heroTitle: "Cooking gas delivery you can trust",
   heroSubtitle: "Find verified vendors near you, compare prices, and order cooking gas with confidence.",
   announcementBar: "",

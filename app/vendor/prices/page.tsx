@@ -5,7 +5,9 @@ import {
 } from "@/app/vendor/_lib";
 import { VendorProfileNotice } from "@/components/vendor/VendorProfileNotice";
 import { PriceForm } from "@/components/vendor/PriceForm";
+import { toggleVendorPriceAction } from "@/app/actions/vendor-prices";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { formatNaira } from "@/lib/money";
@@ -75,6 +77,9 @@ export default async function VendorPricesPage() {
                     <th scope="col" className="py-3 font-semibold">
                       Effective from
                     </th>
+                    <th scope="col" className="py-3 font-semibold">
+                      Visibility
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-border/70">
@@ -90,6 +95,14 @@ export default async function VendorPricesPage() {
                       </td>
                       <td className="py-4 text-xs text-ink-500">
                         {formatDateTime(price.effectiveAt)}
+                      </td>
+                      <td className="py-4">
+                        <form action={toggleVendorPriceAction} className="flex items-center gap-2">
+                          <input type="hidden" name="priceId" value={price.id} />
+                          <input type="hidden" name="active" value={price.active ? "false" : "true"} />
+                          <Badge tone={price.active ? "success" : "warning"}>{price.active ? "Visible" : "Hidden"}</Badge>
+                          <Button type="submit" size="sm" variant="secondary">{price.active ? "Hide" : "Show"}</Button>
+                        </form>
                       </td>
                     </tr>
                   ))}
