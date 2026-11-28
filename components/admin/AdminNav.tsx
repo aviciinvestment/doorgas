@@ -10,6 +10,7 @@ const links = [
   { href: "/admin/orders", label: "Orders", exact: false },
   { href: "/admin/complaints", label: "Complaints", exact: false },
   { href: "/admin/delivery-personnel", label: "Delivery personnel", exact: false },
+  { href: "/admin/settings", label: "Site settings", exact: false },
   { href: "/admin/audit", label: "Audit log", exact: false },
 ];
 

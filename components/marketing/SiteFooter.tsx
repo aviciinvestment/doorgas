@@ -3,6 +3,8 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import type { CurrentUser } from "@/lib/auth";
 import { createAccountHref, dashboardHref, findGasHref } from "@/lib/navigation";
+import type { SiteSettings } from "@/lib/site-settings";
+import { defaultSiteSettings } from "@/lib/site-settings";
 
 const exploreLinks = [
   { href: "/#how-it-works", label: "How it works" },
@@ -26,7 +28,8 @@ function accountLinksFor(user: CurrentUser | null) {
   ];
 }
 
-export function SiteFooter({ user }: { user: CurrentUser | null }) {
+export function SiteFooter({ user, settings }: { user: CurrentUser | null; settings?: SiteSettings }) {
+  const s = settings ?? defaultSiteSettings;
   const accountLinks = accountLinksFor(user);
   return (
     <footer className="border-t border-brand-900/60 bg-brand-950 text-white">
@@ -36,26 +39,26 @@ export function SiteFooter({ user }: { user: CurrentUser | null }) {
             <BrandLogo inverse />
           </div>
           <p className="mt-5 max-w-md text-sm leading-7 text-brand-100/80">
-            A trusted marketplace for cooking gas. Discover verified businesses,
-            compare prices, follow the ones you trust and order for delivery.
+            {s.footerTagline}
           </p>
           <div className="mt-6 space-y-2 text-sm text-brand-100/80">
             <p>
               <span className="font-semibold text-white">Email:</span>{" "}
               <a
-                href="mailto:hello@doorgas.ng"
+                href={`mailto:${s.supportEmail}`}
                 className="rounded-sm underline decoration-brand-400/60 underline-offset-4 hover:text-white dg-focus-ring"
               >
-                hello@doorgas.ng
+                {s.supportEmail}
               </a>
             </p>
+            {s.supportPhone ? <p><span className="font-semibold text-white">Phone:</span> {s.supportPhone}</p> : null}
             <p>
               <span className="font-semibold text-white">Based in:</span>{" "}
-              Onitsha, Anambra State, Nigeria
+              {s.supportLocation}
             </p>
             <p>
               <span className="font-semibold text-white">Support hours:</span>{" "}
-              Monday to Saturday, 8:00am to 6:00pm WAT
+              {s.supportHours}
             </p>
           </div>
         </div>
@@ -100,7 +103,7 @@ export function SiteFooter({ user }: { user: CurrentUser | null }) {
       <div className="border-t border-white/10">
         <div className="dg-container flex flex-col gap-2 py-6 text-xs text-brand-100/60 sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; {new Date().getFullYear()} DoorGas. All rights reserved.</p>
-          <p>Built for Onitsha, designed to grow across Nigeria.</p>
+          <p>{s.footerNote}</p>
         </div>
       </div>
     </footer>

@@ -36,8 +36,8 @@ export function CardRail({ children, label, className = "" }: CardRailProps) {
       cards.forEach((card) => {
         const rect = card.getBoundingClientRect();
         const progress = clamp((window.innerHeight * 0.82 - rect.top) / (rect.height + 120));
-        card.style.transform = `translateY(${(-progress * 16).toFixed(2)}px) scale(${(1 - progress * 0.035).toFixed(3)})`;
-        card.style.opacity = (1 - progress * 0.28).toFixed(3);
+        card.style.transform = `translateY(${(-progress * 10).toFixed(2)}px) scale(${(1 - progress * 0.02).toFixed(3)})`;
+        card.style.opacity = "1";
       });
     };
 

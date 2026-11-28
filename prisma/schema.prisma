@@ -490,3 +490,19 @@ model LoginAttempt {
   @@index([email, createdAt])
   @@index([userId, createdAt])
 }
+
+model SiteSetting {
+  id        String   @id @default("default")
+  supportEmail      String  @default("hello@doorgas.ng")
+  supportPhone      String  @default("")
+  supportLocation   String  @default("Onitsha, Anambra State, Nigeria")
+  supportHours      String  @default("Monday to Saturday, 8:00am to 6:00pm WAT")
+  footerTagline     String  @default("A trusted marketplace for cooking gas. Discover verified businesses, compare prices, follow the ones you trust and order for delivery.")
+  footerNote        String  @default("Built for Onitsha, designed to grow across Nigeria.")
+  dispatchEmail     String  @default("")
+  heroTitle         String  @default("Cooking gas delivery you can trust")
+  heroSubtitle      String  @default("Find verified vendors near you, compare prices, and order cooking gas with confidence.")
+  announcementBar   String  @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

@@ -32,8 +32,12 @@ export function LiveDeliveryMap({ reference, initialVendor, initialCourier }: Pr
   const [mapReady, setMapReady] = useState(false);
 
   useEffect(() => {
-    if (!navigator.geolocation) {
+    if (typeof window === "undefined" || !("geolocation" in navigator)) {
       setLocationError("Location is unavailable in this browser.");
+      return;
+    }
+    if (!window.isSecureContext) {
+      setLocationError("Location requires HTTPS or localhost. Your live position cannot be shown on this connection.");
       return;
     }
     const watchId = navigator.geolocation.watchPosition(
@@ -41,7 +45,15 @@ export function LiveDeliveryMap({ reference, initialVendor, initialCourier }: Pr
         setUserPos({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
         setLocationError(null);
       },
-      () => setLocationError("Allow location access to show your live position on the map."),
+      (err) => {
+        setLocationError(
+          err.code === 1
+            ? "Allow location access in your browser to show your live position on the map."
+            : err.code === 2
+              ? "Your location could not be determined. Check GPS/network."
+              : "Location request timed out. Trying again automatically.",
+        );
+      },
       { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 },
     );
     return () => navigator.geolocation.clearWatch(watchId);

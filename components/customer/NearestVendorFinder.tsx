@@ -37,9 +37,14 @@ export function NearestVendorFinder() {
   }
 
   function useMyLocation() {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
+    if (typeof window === "undefined" || !("geolocation" in navigator)) {
       setStatus("error");
       setMessage("Location is unavailable on this device. Use the search below instead.");
+      return;
+    }
+    if (!window.isSecureContext) {
+      setStatus("error");
+      setMessage("Location requires a secure connection (HTTPS or localhost). Use the search below instead.");
       return;
     }
 
@@ -52,13 +57,13 @@ export function NearestVendorFinder() {
         setStatus("error");
         setMessage(
           error.code === 1
-            ? "Location permission was denied. Allow location access or use the search below."
+            ? "Location permission was denied. Allow location access in your browser, then try again, or use the search below."
             : error.code === 2
-              ? "Your location is unavailable right now. Use the search below or try again."
-              : "Location capture timed out. Try again or use the search below.",
+              ? "Your location could not be determined. Check GPS/network, or use the search below."
+              : "Location request timed out. Try again, or use the search below.",
         );
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
   }
 

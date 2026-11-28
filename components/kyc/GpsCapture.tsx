@@ -26,9 +26,14 @@ export function GpsCapture({
   const activeRef = useRef(false);
 
   const capture = useCallback(() => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
+    if (typeof window === "undefined" || !("geolocation" in navigator)) {
       setStatus("error");
       setMessage("Location is unavailable on this device. Enter your coordinates manually.");
+      return;
+    }
+    if (!window.isSecureContext) {
+      setStatus("error");
+      setMessage("Location requires a secure connection (HTTPS or localhost). Enter coordinates manually.");
       return;
     }
 
@@ -39,32 +44,32 @@ export function GpsCapture({
     navigator.geolocation.getCurrentPosition(
       (position) => {
         if (!activeRef.current) return;
-        const nextLatitude = position.coords.latitude.toFixed(6);
-        const nextLongitude = position.coords.longitude.toFixed(6);
-        setLatitude(nextLatitude);
-        setLongitude(nextLongitude);
+        setLatitude(position.coords.latitude.toFixed(6));
+        setLongitude(position.coords.longitude.toFixed(6));
         setStatus("captured");
-        setMessage(null);
+        setMessage("Location captured. You can adjust manually if needed.");
       },
       (error) => {
         if (!activeRef.current) return;
         setStatus("error");
-        setMessage(
+        const msg =
           error.code === 1
-            ? "Location permission was denied. Enter your coordinates manually."
-            : "Could not capture your location. Enter your coordinates manually.",
-        );
+            ? "Location permission was denied. Allow location access in your browser, then try again, or enter coordinates manually."
+            : error.code === 2
+              ? "Your location could not be determined. Check GPS/network, or enter coordinates manually."
+              : "Location request timed out. Try again, or enter coordinates manually.";
+        setMessage(msg);
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
   }, []);
 
   useEffect(() => {
-    capture();
+    // Do not auto-capture on mount; user clicks button. Auto-capture can fail silently on mobile.
     return () => {
       activeRef.current = false;
     };
-  }, [capture]);
+  }, []);
 
   return (
     <fieldset className="space-y-4 rounded-2xl border border-surface-border bg-surface-base p-4 sm:p-5">

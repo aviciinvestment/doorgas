@@ -14,19 +14,14 @@ export async function uploadKycDocument(
   file: File,
   folder: KycFolder,
 ): Promise<{ url: string; publicId: string }> {
-  if (
-    !allowedMimeTypes.has(file.type) ||
-    file.size <= 0 ||
-    file.size > maxDocumentBytes
-  ) {
-    throw new Error("INVALID_DOCUMENT");
-  }
+  if (!allowedMimeTypes.has(file.type)) throw new Error("INVALID_DOCUMENT_TYPE");
+  if (file.size <= 0 || file.size > maxDocumentBytes) throw new Error("DOCUMENT_TOO_LARGE");
 
   const cloud = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
   if (!cloud || !apiKey || !apiSecret) {
-    throw new Error("CLOUDINARY_NOT_CONFIGURED");
+    throw new Error("UPLOAD_NOT_CONFIGURED");
   }
 
   const resource = file.type === "application/pdf" ? "raw" : "image";

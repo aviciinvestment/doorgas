@@ -11,6 +11,7 @@ import {
   type ActionResult,
   type FieldErrors,
 } from "@/lib/http";
+import { sendOrderEmail } from "@/lib/mail";
 import { toDecimal } from "@/lib/money";
 import { canTransition } from "@/lib/order-status";
 import { priceSchema, vendorProfileSchema } from "@/lib/validation";
@@ -326,6 +327,45 @@ export async function advanceOrderAction(
         });
       }
     });
+
+    // Best-effort email on vendor acceptance: notify customer and dispatch/rider.
+    if (nextStatus === OrderStatus.ACCEPTED) {
+      try {
+        const full = await prisma.order.findUnique({
+          where: { id: order.id },
+          select: {
+            reference: true, deliveryAddress: true, total: true,
+            customer: { select: { email: true, name: true, phone: true } },
+            vendor: { select: { vendorProfile: { select: { businessName: true } } } },
+            delivery: { select: { personnel: { select: { user: { select: { email: true, name: true } } } } } },
+          },
+        });
+        if (full) {
+          const base = (process.env.APP_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000").replace(/\/$/, "");
+          const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full.deliveryAddress)}`;
+          const recipients = new Set<string>();
+          if (full.customer.email) recipients.add(full.customer.email.toLowerCase());
+          const dispatch = process.env.DISPATCH_EMAIL?.trim().toLowerCase() || process.env.ADMIN_EMAIL?.trim().toLowerCase();
+          if (dispatch) recipients.add(dispatch);
+          const riderEmail = full.delivery?.personnel?.user?.email?.toLowerCase();
+          if (riderEmail) recipients.add(riderEmail);
+          await Promise.allSettled([...recipients].map((to) => sendOrderEmail({
+            to,
+            subject: `DoorGas order ${full.reference} accepted`,
+            heading: "Order accepted",
+            intro: "The vendor has accepted this order. Delivery details are below.",
+            orderReference: full.reference,
+            customerName: full.customer.name,
+            customerPhone: full.customer.phone,
+            deliveryAddress: full.deliveryAddress,
+            vendorName: full.vendor.vendorProfile?.businessName ?? null,
+            mapUrl,
+            trackingUrl: `${base}/customer/orders/${encodeURIComponent(full.reference)}`,
+            total: String(full.total),
+          })));
+        }
+      } catch (e) { console.error("Vendor acceptance email failed", e); }
+    }
   } catch (error) {
     if (error instanceof Error && error.message === "ORDER_CONFLICT") {
       return actionError("This order changed while you were working. Refresh and try again.");

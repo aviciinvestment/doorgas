@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { updateCourierLocationAction } from "@/app/actions/delivery";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -17,11 +17,44 @@ export function CourierLocationControl({ orderId }: { orderId: string }) {
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
   const [locating, setLocating] = useState(false);
+  const [live, setLive] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const watchIdRef = useRef<number | null>(null);
+  const lastSentRef = useRef(0);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  function stopLive() {
+    if (watchIdRef.current != null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+    }
+    watchIdRef.current = null;
+    setLive(false);
+  }
+
+  useEffect(() => () => stopLive(), []);
+
+  async function pushLocation(lat: number, lng: number) {
+    const now = Date.now();
+    if (now - lastSentRef.current < 15000) return; // throttle
+    lastSentRef.current = now;
+    const fd = new FormData();
+    fd.set("orderId", orderId);
+    fd.set("latitude", lat.toFixed(6));
+    fd.set("longitude", lng.toFixed(6));
+    try {
+      await updateCourierLocationAction(initialState, fd);
+    } catch {
+      // best effort; manual share still works
+    }
+  }
 
   function useMyLocation() {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
+    if (typeof window === "undefined" || !("geolocation" in navigator)) {
       setMessage("Location is unavailable on this device. Enter your coordinates manually.");
+      return;
+    }
+    if (!window.isSecureContext) {
+      setMessage("Location requires a secure connection (HTTPS or localhost). Enter coordinates manually.");
       return;
     }
 
@@ -30,8 +63,10 @@ export function CourierLocationControl({ orderId }: { orderId: string }) {
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setLatitude(position.coords.latitude.toFixed(6));
-        setLongitude(position.coords.longitude.toFixed(6));
+        const lat = position.coords.latitude.toFixed(6);
+        const lng = position.coords.longitude.toFixed(6);
+        setLatitude(lat);
+        setLongitude(lng);
         setLocating(false);
         setMessage("Location captured. Review it, then share.");
       },
@@ -39,42 +74,81 @@ export function CourierLocationControl({ orderId }: { orderId: string }) {
         setLocating(false);
         setMessage(
           error.code === 1
-            ? "Location permission was denied. Enter your coordinates manually."
+            ? "Location permission was denied. Allow location access in your browser, then try again, or enter coordinates manually."
             : error.code === 2
-              ? "Your location is unavailable right now. Enter your coordinates manually."
-              : "Location capture timed out. Try again or enter your coordinates manually.",
+              ? "Your location could not be determined. Check GPS/network, or enter coordinates manually."
+              : "Location request timed out. Try again, or enter coordinates manually.",
         );
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
   }
 
+  function toggleLiveMap() {
+    if (live) {
+      stopLive();
+      setMessage("Live map sharing turned off.");
+      return;
+    }
+    if (typeof window === "undefined" || !("geolocation" in navigator)) {
+      setMessage("Location is unavailable on this device.");
+      return;
+    }
+    if (!window.isSecureContext) {
+      setMessage("Location requires a secure connection (HTTPS or localhost).");
+      return;
+    }
+    setMessage("Turning on live map… allow location access if prompted.");
+    const id = navigator.geolocation.watchPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setLatitude(lat.toFixed(6));
+        setLongitude(lng.toFixed(6));
+        setLive(true);
+        setMessage("Live map is ON. Your location is being shared with the customer and vendor.");
+        void pushLocation(lat, lng);
+      },
+      (error) => {
+        stopLive();
+        setMessage(
+          error.code === 1
+            ? "Location permission denied. Allow location access to turn on live map."
+            : "Could not get your location. Check GPS/network and try again.",
+        );
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
+    );
+    watchIdRef.current = id;
+  }
+
   return (
-    <form action={formAction} className="space-y-4" aria-busy={pending}>
+    <form ref={formRef} action={formAction} className="space-y-4" aria-busy={pending}>
       <input type="hidden" name="orderId" value={orderId} />
 
       <p className="text-sm leading-6 text-ink-600">
-        Share your precise location so the customer can see your courier marker on their order.
-        You can capture it from your device or enter it manually.
+        Turn on live map to continuously share your location while delivering. The customer and vendor can track you on the order map.
       </p>
 
-      <Button
-        type="button"
-        variant="secondary"
-        size="sm"
-        onClick={useMyLocation}
-        disabled={locating || pending}
-        aria-busy={locating}
-      >
-        {locating ? "Capturing…" : "Use my location"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant={live ? "primary" : "secondary"} size="sm" onClick={toggleLiveMap}>
+          {live ? "Turn off live map" : "Turn on live map"}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={useMyLocation}
+          disabled={locating || pending}
+          aria-busy={locating}
+        >
+          {locating ? "Capturing…" : "Get coordinates"}
+        </Button>
+      </div>
 
       <div aria-live="polite" className="min-h-6 text-sm">
-        {message ? (
-          <p role="status" className="font-medium text-brand-800">
-            {message}
-          </p>
-        ) : null}
+        {message ? <p role="status" className="font-medium text-brand-800">{message}</p> : null}
+        {live ? <p className="text-xs text-ink-500">Live sharing active - updates every ~15s while this page is open.</p> : null}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -117,7 +191,7 @@ export function CourierLocationControl({ orderId }: { orderId: string }) {
       ) : null}
 
       <Button type="submit" size="sm" disabled={pending || locating} aria-busy={pending}>
-        {pending ? "Sharing…" : "Share my location"}
+        {pending ? "Sharing…" : "Share my location now"}
       </Button>
     </form>
   );

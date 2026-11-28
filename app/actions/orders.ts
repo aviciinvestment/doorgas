@@ -13,6 +13,7 @@ import {
   type ActionResult,
   type FieldErrors,
 } from "@/lib/http";
+import { sendOrderEmail } from "@/lib/mail";
 import { DELIVERY_FEE, calculateOrderTotals, formatNaira, toDecimal } from "@/lib/money";
 import { orderSchema } from "@/lib/validation";
 
@@ -85,6 +86,57 @@ function addressLabel(address: AddressRecord): string {
   return address.label ? `${address.label}: ${parts}` : parts;
 }
 
+function appBaseUrl(): string {
+  const raw = process.env.APP_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000";
+  return raw.replace(/\/$/, "");
+}
+
+function mapUrl(latitude: number | null, longitude: number | null, address: string): string {
+  if (latitude != null && longitude != null) {
+    return `https://www.google.com/maps?q=${latitude},${longitude}`;
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+}
+
+async function sendOrderPlacementEmails(args: {
+  reference: string;
+  customerName: string | null;
+  customerPhone: string | null;
+  vendorEmail: string;
+  vendorName: string | null;
+  deliveryAddress: string;
+  latitude: number | null;
+  longitude: number | null;
+  total: string;
+}): Promise<void> {
+  const trackingUrl = `${appBaseUrl()}/customer/orders/${encodeURIComponent(args.reference)}`;
+  const locationUrl = mapUrl(args.latitude, args.longitude, args.deliveryAddress);
+  const recipients = new Set<string>([args.vendorEmail.toLowerCase()]);
+  const dispatchEmail = process.env.DISPATCH_EMAIL?.trim().toLowerCase() || process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (dispatchEmail) recipients.add(dispatchEmail);
+
+  // If no explicit dispatch email is configured, do not mass-email all riders.
+
+  await Promise.allSettled(
+    [...recipients].map((to) =>
+      sendOrderEmail({
+        to,
+        subject: `New DoorGas order ${args.reference}`,
+        heading: "New order placed",
+        intro: `A new DoorGas order has been placed. Please review the delivery details below.`,
+        orderReference: args.reference,
+        customerName: args.customerName,
+        customerPhone: args.customerPhone,
+        deliveryAddress: args.deliveryAddress,
+        vendorName: args.vendorName,
+        mapUrl: locationUrl,
+        trackingUrl,
+        total: args.total,
+      }),
+    ),
+  );
+}
+
 export async function placeOrderAction(
   _prevState: ActionResult,
   formData: FormData,
@@ -130,6 +182,7 @@ export async function placeOrderAction(
           userId: true,
           businessName: true,
           pricePerKg: true,
+          user: { select: { email: true, name: true } },
         },
       }),
       prisma.address.findFirst({
@@ -140,6 +193,8 @@ export async function placeOrderAction(
           line1: true,
           city: true,
           state: true,
+          latitude: true,
+          longitude: true,
         },
       }),
     ]);
@@ -250,6 +305,24 @@ export async function placeOrderAction(
 
   if (!createdReference) {
     return actionError(GENERIC_ERROR);
+  }
+
+  // Best-effort order emails (do not block checkout on mail failure).
+  try {
+    const customer = await prisma.user.findUnique({ where: { id: user.id }, select: { name: true, phone: true } });
+    await sendOrderPlacementEmails({
+      reference: createdReference,
+      customerName: customer?.name ?? null,
+      customerPhone: customer?.phone ?? null,
+      vendorEmail: vendor.user.email,
+      vendorName: vendor.businessName,
+      deliveryAddress,
+      latitude: address.latitude ? Number(address.latitude) : null,
+      longitude: address.longitude ? Number(address.longitude) : null,
+      total: formatNaira(totals.total),
+    });
+  } catch (e) {
+    console.error("Order email notification failed", e);
   }
 
   revalidatePath("/customer", "layout");

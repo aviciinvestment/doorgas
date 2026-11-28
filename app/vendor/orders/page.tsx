@@ -143,7 +143,7 @@ export default async function VendorOrdersPage({ searchParams }: OrdersPageProps
                         {order.customer.email}
                       </span>
                     </td>
-                    <td className="px-5 py-4 font-mono text-xs sm:px-6">{order.reference}</td>
+                    <td className="px-5 py-4 font-mono text-xs sm:px-6"><Link href={`/vendor/orders/${order.id}`} className="text-brand-700 underline decoration-brand-300 underline-offset-4 dg-focus-ring">{order.reference}</Link></td>
                     <td className="px-5 py-4 tabular-nums sm:px-6">
                       {order.quantityKg.toFixed(2)} kg
                     </td>

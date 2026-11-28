@@ -134,7 +134,7 @@ async function collectDocuments(
   }
 
   for (const field of requiredFields) {
-    if (!hasFile(files, field)) {
+    if (!hasFile(files, field) && !fieldErrors[field]) {
       fieldErrors[field] = ["Upload this document."];
     }
   }
@@ -263,8 +263,10 @@ export async function submitVendorKycAction(
     if (!adminId) {
       return actionError("The verification team is unavailable. Please try again later.");
     }
-  } catch {
-    return actionError(GENERIC_ERROR);
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "";
+    if (msg === "UPLOAD_NOT_CONFIGURED") return actionError("Document upload is not configured. Please contact support.");
+    return actionError("Could not load your KYC profile. Please refresh and try again.");
   }
 
   let documents: Record<string, unknown>;
@@ -276,7 +278,11 @@ export async function submitVendorKycAction(
     if (error instanceof DocumentProblem) {
       return actionError(BAD_REQUEST, error.fieldErrors);
     }
-    return actionError("Documents could not be uploaded. Please try again.");
+    const msg = error instanceof Error ? error.message : "";
+    if (msg === "UPLOAD_NOT_CONFIGURED") return actionError("Document upload is not configured. Please contact support.");
+    if (msg === "INVALID_DOCUMENT_TYPE") return actionError(BAD_REQUEST, { cacDocument: ["Upload a PDF or image (JPG, PNG, WebP)."] });
+    if (msg === "DOCUMENT_TOO_LARGE") return actionError(BAD_REQUEST, { cacDocument: ["Each file must be under 5 MB."] });
+    return actionError("Documents could not be uploaded. Check file type/size and try again.");
   }
 
   try {
@@ -304,8 +310,10 @@ export async function submitVendorKycAction(
     const existingId = typeof existing?.id === "string" ? existing.id : null;
 
     await saveSubmission("vendor", existingId, data, adminId);
-  } catch {
-    return actionError(GENERIC_ERROR);
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "";
+    console.error("Vendor KYC submit failed", msg);
+    return actionError("KYC submission failed. Please check all required fields and documents, then try again.");
   }
 
   revalidatePath("/kyc");
@@ -362,8 +370,10 @@ export async function submitCourierKycAction(
     if (!adminId) {
       return actionError("The verification team is unavailable. Please try again later.");
     }
-  } catch {
-    return actionError(GENERIC_ERROR);
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "";
+    if (msg === "UPLOAD_NOT_CONFIGURED") return actionError("Document upload is not configured. Please contact support.");
+    return actionError("Could not load your KYC profile. Please refresh and try again.");
   }
 
   let documents: Record<string, unknown>;
@@ -375,7 +385,11 @@ export async function submitCourierKycAction(
     if (error instanceof DocumentProblem) {
       return actionError(BAD_REQUEST, error.fieldErrors);
     }
-    return actionError("Documents could not be uploaded. Please try again.");
+    const msg = error instanceof Error ? error.message : "";
+    if (msg === "UPLOAD_NOT_CONFIGURED") return actionError("Document upload is not configured. Please contact support.");
+    if (msg === "INVALID_DOCUMENT_TYPE") return actionError(BAD_REQUEST, { idDocument: ["Upload a PDF or image (JPG, PNG, WebP)."] });
+    if (msg === "DOCUMENT_TOO_LARGE") return actionError(BAD_REQUEST, { idDocument: ["Each file must be under 5 MB."] });
+    return actionError("Documents could not be uploaded. Check file type/size and try again.");
   }
 
   try {
@@ -404,8 +418,10 @@ export async function submitCourierKycAction(
     const existingId = typeof existing?.id === "string" ? existing.id : null;
 
     await saveSubmission("courier", existingId, data, adminId);
-  } catch {
-    return actionError(GENERIC_ERROR);
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "";
+    console.error("Courier KYC submit failed", msg);
+    return actionError("KYC submission failed. Please check all required fields and documents, then try again.");
   }
 
   revalidatePath("/kyc");

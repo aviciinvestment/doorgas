@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { getCurrentUser } from "@/lib/auth";
+import { getSiteSettings } from "@/lib/site-settings";
 
 import "./globals.css";
 
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const user = await getCurrentUser();
+  const [user, settings] = await Promise.all([getCurrentUser(), getSiteSettings()]);
 
   return (
     <html lang="en-NG">
@@ -35,7 +36,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <div id="main-content" className="min-h-[60vh] dg-enter">
           {children}
         </div>
-        <SiteFooter user={user} />
+        <SiteFooter user={user} settings={settings} />
       </body>
     </html>
   );

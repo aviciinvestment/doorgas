@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { logout } from "@/app/actions/auth";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { Button } from "@/components/ui/Button";
@@ -31,9 +35,34 @@ function LogoutButton({ className = "" }: { className?: string }) {
 
 export function SiteHeader({ user }: { user: CurrentUser | null }) {
   const dashboard = user ? dashboards[user.role] : null;
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMobileOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
+
+  const closeMobile = () => setMobileOpen(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-surface-border/80 bg-surface-raised/90 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-surface-border/80 bg-surface-raised/95 backdrop-blur-md">
       <div className="dg-container flex h-16 items-center justify-between gap-4 lg:h-20">
         <Link
           href="/#top"
@@ -91,9 +120,22 @@ export function SiteHeader({ user }: { user: CurrentUser | null }) {
             </>
           )}
 
-          <details className="relative lg:hidden">
-            <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl border border-surface-border bg-white text-ink-700 dg-focus-ring [&::-webkit-details-marker]:hidden">
-              <span className="sr-only">Open navigation menu</span>
+          <div
+            ref={menuRef}
+            className="relative lg:hidden"
+            onMouseLeave={() => setMobileOpen(false)}
+            onBlurCapture={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMobileOpen(false);
+            }}
+          >
+            <button
+              type="button"
+              aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-nav"
+              onClick={() => setMobileOpen((v) => !v)}
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-surface-border bg-white text-ink-700 dg-focus-ring"
+            >
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -103,56 +145,65 @@ export function SiteHeader({ user }: { user: CurrentUser | null }) {
                 strokeLinecap="round"
                 className="h-5 w-5"
               >
-                <path d="M4 7h16M4 12h16M4 17h16" />
+                <path d={mobileOpen ? "M6 6l12 12M18 6 6 18" : "M4 7h16M4 12h16M4 17h16"} />
               </svg>
-            </summary>
-            <div className="absolute right-0 top-12 w-72 rounded-panel border border-surface-border bg-white p-3 shadow-float">
-              <nav aria-label="Mobile" className="flex flex-col">
-                {discoveryLinks.map((link) => (
+            </button>
+            {mobileOpen ? (
+              <div
+                id="mobile-nav"
+                className="absolute right-0 top-12 z-50 w-72 rounded-panel border border-surface-border bg-surface-raised p-3 shadow-float"
+              >
+                <nav aria-label="Mobile" className="flex flex-col">
+                  {discoveryLinks.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={closeMobile}
+                      className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800 dg-focus-ring"
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                  <div className="my-2 h-px bg-surface-border" />
                   <Link
-                    key={link.href}
-                    href={link.href}
+                    href={user ? dashboardHref(user.role) : "/register/vendor"}
+                    onClick={closeMobile}
                     className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800 dg-focus-ring"
                   >
-                    {link.label}
+                    List your business
                   </Link>
-                ))}
-                <div className="my-2 h-px bg-surface-border" />
-                <Link
-                  href={user ? dashboardHref(user.role) : "/register/vendor"}
-                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800 dg-focus-ring"
-                >
-                  List your business
-                </Link>
-                {user && dashboard ? (
-                  <>
-                    <Link
-                      href={dashboard.href}
-                      aria-label={dashboard.label}
-                      className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800 dg-focus-ring"
-                    >
-                      {dashboard.label}
-                    </Link>
-                    <div className="mt-1">
-                      <LogoutButton className="w-full" />
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <Link
-                      href="/login"
-                      className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800 dg-focus-ring"
-                    >
-                      Login
-                    </Link>
-                    <Button href={createAccountHref(user)} size="sm" fullWidth className="mt-2">
-                      Get started
-                    </Button>
-                  </>
-                )}
-              </nav>
-            </div>
-          </details>
+                  {user && dashboard ? (
+                    <>
+                      <Link
+                        href={dashboard.href}
+                        aria-label={dashboard.label}
+                        onClick={closeMobile}
+                        className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800 dg-focus-ring"
+                      >
+                        {dashboard.label}
+                      </Link>
+                      <div className="mt-1">
+                        <LogoutButton className="w-full" />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <Link
+                        href="/login"
+                        onClick={closeMobile}
+                        className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800 dg-focus-ring"
+                      >
+                        Login
+                      </Link>
+                      <Button href={createAccountHref(user)} size="sm" fullWidth className="mt-2" onClick={closeMobile as any}>
+                        Get started
+                      </Button>
+                    </>
+                  )}
+                </nav>
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
     </header>
