@@ -27,7 +27,7 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettings }) {
       <Textarea id="heroSubtitle" name="heroSubtitle" label="Homepage hero subtitle" rows={3} defaultValue={settings.heroSubtitle} />
       <Input id="announcementBar" name="announcementBar" label="Announcement bar (optional)" defaultValue={settings.announcementBar} />
       <ActionFeedback state={state} />
-      <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save settings"}</Button>
+      <Button type="submit" disabled={pending}>{pending ? "Savingâ€¦" : "Save settings"}</Button>
     </form>
   );
 }
