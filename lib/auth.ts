@@ -3,8 +3,7 @@ import bcrypt from "bcryptjs";
 import { cookies, headers } from "next/headers";
 import type { Role } from "@prisma/client";
 import { prisma } from "@/lib/db";
-
-const SESSION_COOKIE = "doorgas_session";
+import { SESSION_COOKIE } from "@/lib/session-cookie";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const BCRYPT_ROUNDS = 12;
 

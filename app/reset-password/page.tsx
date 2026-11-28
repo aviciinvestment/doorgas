@@ -6,7 +6,7 @@ import { Suspense, useActionState, useState } from "react";
 import { resetPassword } from "@/app/actions/auth";
 import type { ActionResult } from "@/lib/http";
 
-type State = ActionResult<{ resetToken?: string }>;
+type State = ActionResult<object>;
 
 const initialState: State = { ok: true };
 
@@ -21,7 +21,7 @@ function FieldError({ id, errors }: { id: string; errors?: string[] }) {
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
-  const [token, setToken] = useState(() => searchParams.get("token") ?? "");
+  const token = searchParams.get("token") ?? "";
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [state, formAction, pending] = useActionState(resetPassword, initialState);
@@ -41,28 +41,14 @@ function ResetPasswordForm() {
         </p>
       )}
 
-      <form action={formAction} className="mt-7 space-y-5" noValidate>
-        <input type="hidden" name="resetToken" value={token} />
-        <input type="hidden" name="newPassword" value={password} />
+      {!token ? (
+        <p role="alert" className="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          This reset link is missing its token. Request a new link to continue.
+        </p>
+      ) : null}
 
-        <div>
-          <label htmlFor="token" className="block text-sm font-medium">
-            Reset token
-          </label>
-          <input
-            id="token"
-            name="token"
-            type="text"
-            value={token}
-            onChange={(event) => setToken(event.target.value)}
-            autoComplete="off"
-            required
-            aria-invalid={Boolean(state.fieldErrors?.token)}
-            aria-describedby={state.fieldErrors?.token ? "token-error" : undefined}
-            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-xs shadow-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200"
-          />
-          <FieldError id="token" errors={state.fieldErrors?.token} />
-        </div>
+      <form action={formAction} className="mt-7 space-y-5" noValidate>
+        <input type="hidden" name="token" value={token} />
 
         <div>
           <label htmlFor="password" className="block text-sm font-medium">

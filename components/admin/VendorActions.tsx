@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import {
   reviewVendorAction,
@@ -65,18 +66,26 @@ export function VendorActions({ vendorId, active, businessName }: VendorActionsP
         </Button>
       </form>
 
-      <form action={toggleFormAction}>
-        <input type="hidden" name="vendorId" value={vendorId} />
-        <input type="hidden" name="active" value={active ? "false" : "true"} />
-        <Button
-          type="submit"
-          size="sm"
-          variant={active ? "ghost" : "secondary"}
-          disabled={togglePending}
+      <div className="flex flex-wrap items-center gap-2">
+        <form action={toggleFormAction}>
+          <input type="hidden" name="vendorId" value={vendorId} />
+          <input type="hidden" name="active" value={active ? "false" : "true"} />
+          <Button
+            type="submit"
+            size="sm"
+            variant={active ? "ghost" : "secondary"}
+            disabled={togglePending}
+          >
+            {active ? "Deactivate" : "Reinstate"}
+          </Button>
+        </form>
+        <Link
+          href={`/admin/vendors/${vendorId}`}
+          className="inline-flex h-9 items-center justify-center rounded-xl border border-surface-border bg-white px-4 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 dg-focus-ring"
         >
-          {active ? "Deactivate" : "Reinstate"}
-        </Button>
-      </form>
+          Edit details
+        </Link>
+      </div>
 
       <ActionMessage state={reviewState} />
       <ActionMessage state={toggleState} />

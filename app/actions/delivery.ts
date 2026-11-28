@@ -1,6 +1,8 @@
 "use server";
 
-import { DeliveryStatus, OrderStatus } from "@prisma/client";
+import { DeliveryStatus, OrderStatus, Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
+import type { ZodError } from "zod";
 import {
   getActivePersonnelForVendor,
   getAllActivePersonnel,
@@ -8,9 +10,15 @@ import {
 import { canAdvanceDelivery, targetOrderStatus } from "@/app/delivery/status";
 import { assertSameOrigin, requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { actionError, actionSuccess, type ActionResult } from "@/lib/http";
+import {
+  actionError,
+  actionSuccess,
+  type ActionResult,
+  type FieldErrors,
+} from "@/lib/http";
 import { notifyUser } from "@/lib/notifications";
 import { canTransition } from "@/lib/order-status";
+import { courierLocationSchema } from "@/lib/validation";
 
 type DeliveryData = {
   orderId: string;
@@ -19,6 +27,14 @@ type DeliveryData = {
 };
 
 type DeliveryActionResult = ActionResult<DeliveryData>;
+
+type CourierLocationData = {
+  latitude: number;
+  longitude: number;
+  locationUpdatedAt: string;
+};
+
+type CourierLocationResult = ActionResult<CourierLocationData>;
 
 const GENERIC_ERROR = "Unable to update delivery. Please try again.";
 
@@ -30,7 +46,7 @@ function readField(formData: FormData, name: string, maxLength = 200): string | 
   return trimmed;
 }
 
-function failureResult(error: unknown): DeliveryActionResult {
+function failureResult<T>(error: unknown): ActionResult<T> {
   if (error instanceof Error) {
     if (error.message === "FORBIDDEN") return actionError("Request rejected.");
     if (error.message === "UNAUTHORIZED") return actionError("Sign in to continue.");
@@ -50,6 +66,19 @@ function failureResult(error: unknown): DeliveryActionResult {
     return actionError("This order already has a delivery assignment.");
   }
   return actionError(GENERIC_ERROR);
+}
+
+function fieldErrorsFrom(error: ZodError): FieldErrors {
+  const errors: FieldErrors = {};
+  const flattened = error.flatten().fieldErrors;
+
+  for (const [key, messages] of Object.entries(flattened)) {
+    if (Array.isArray(messages) && messages.length > 0) {
+      errors[key] = messages;
+    }
+  }
+
+  return errors;
 }
 
 export async function assignDeliveryAction(
@@ -246,5 +275,76 @@ export async function updateDeliveryStatusAction(
     return actionSuccess<DeliveryData>(data);
   } catch (error) {
     return failureResult(error);
+  }
+}
+
+export async function updateCourierLocationAction(
+  _prevState: CourierLocationResult,
+  formData: FormData,
+): Promise<CourierLocationResult> {
+  try {
+    await assertSameOrigin();
+
+    const user = await requireRole("DELIVERY");
+    const orderIdField = formData.get("orderId");
+    const parsed = courierLocationSchema.safeParse({
+      latitude: formData.get("latitude"),
+      longitude: formData.get("longitude"),
+      ...(typeof orderIdField === "string" && orderIdField.trim() !== ""
+        ? { orderId: orderIdField.trim() }
+        : {}),
+    });
+
+    if (!parsed.success) {
+      return actionError("Enter valid coordinates before sharing your location.", fieldErrorsFrom(parsed.error));
+    }
+
+    const personnel = await prisma.deliveryPersonnel.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    });
+    if (!personnel) {
+      return actionError("No courier profile is linked to your account.");
+    }
+
+    if (parsed.data.orderId) {
+      const assignment = await prisma.delivery.findFirst({
+        where: { orderId: parsed.data.orderId, personnelId: personnel.id },
+        select: { id: true },
+      });
+      if (!assignment) {
+        return actionError("You are not assigned to this delivery.");
+      }
+    }
+
+    const locationUpdatedAt = new Date();
+    await prisma.deliveryPersonnel.update({
+      where: { id: personnel.id },
+      data: {
+        currentLatitude: new Prisma.Decimal(parsed.data.latitude.toFixed(7)),
+        currentLongitude: new Prisma.Decimal(parsed.data.longitude.toFixed(7)),
+        locationUpdatedAt,
+      },
+    });
+
+    const deliveries = await prisma.delivery.findMany({
+      where: { personnelId: personnel.id },
+      select: { orderId: true, order: { select: { reference: true } } },
+    });
+
+    revalidatePath("/delivery");
+    revalidatePath("/customer/orders");
+    for (const delivery of deliveries) {
+      revalidatePath(`/delivery/${delivery.orderId}`);
+      revalidatePath(`/customer/orders/${delivery.order.reference}`);
+    }
+
+    return actionSuccess<CourierLocationData>({
+      latitude: parsed.data.latitude,
+      longitude: parsed.data.longitude,
+      locationUpdatedAt: locationUpdatedAt.toISOString(),
+    });
+  } catch (error) {
+    return failureResult<CourierLocationData>(error);
   }
 }

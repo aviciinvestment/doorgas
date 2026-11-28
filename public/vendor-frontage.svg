@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-label="Illustration of a verified gas vendor storefront">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8f6f7"/>
+      <stop offset="1" stop-color="#cfeaec"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.92"/>
+      <stop offset="1" stop-color="#dceff1" stop-opacity="0.72"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="480" fill="url(#sky)"/>
+  <circle cx="690" cy="84" r="46" fill="#fbbf5b" opacity="0.55"/>
+  <path d="M0 372h800v108H0z" fill="#b8d8dc" opacity="0.55"/>
+  <rect x="96" y="104" width="608" height="284" rx="28" fill="#ffffff" opacity="0.55"/>
+  <rect x="120" y="126" width="560" height="240" rx="22" fill="url(#glass)"/>
+  <rect x="148" y="156" width="328" height="72" rx="16" fill="#135664"/>
+  <text x="178" y="202" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#ffffff">DOORGAS</text>
+  <rect x="500" y="156" width="148" height="72" rx="16" fill="#fbbf5b"/>
+  <text x="521" y="201" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#3f2708">VERIFIED</text>
+  <rect x="148" y="252" width="236" height="92" rx="14" fill="#e4f2f3"/>
+  <rect x="404" y="252" width="244" height="92" rx="14" fill="#e4f2f3"/>
+  <path d="M160 336h212M416 336h220" stroke="#8fb9bf" stroke-width="4"/>
+  <g fill="#135664">
+    <rect x="176" y="276" width="40" height="56" rx="8"/>
+    <rect x="228" y="276" width="40" height="56" rx="8"/>
+    <rect x="280" y="276" width="40" height="56" rx="8"/>
+  </g>
+  <g fill="#dceff1" stroke="#135664" stroke-width="3">
+    <rect x="430" y="274" width="58" height="58" rx="12"/>
+    <rect x="506" y="274" width="58" height="58" rx="12"/>
+    <rect x="582" y="274" width="44" height="58" rx="12"/>
+  </g>
+  <rect x="148" y="368" width="500" height="14" rx="7" fill="#135664" opacity="0.75"/>
+  <text x="400" y="424" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#3f6b74">Cooking gas, clearly priced and ready for delivery</text>
+</svg>

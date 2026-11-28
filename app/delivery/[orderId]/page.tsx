@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeliveryStatusForm } from "@/components/delivery/DeliveryStatusForm";
+import { CourierLocationControl } from "@/components/maps/CourierLocationControl";
 import { DELIVERY_TARGET_STATUSES, canAdvanceDelivery } from "@/app/delivery/status";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -49,6 +50,9 @@ export default async function DeliveryDetailPage({
   if (user.role === "DELIVERY" && delivery.personnel?.userId !== user.id) {
     notFound();
   }
+
+  const isAssignedCourier =
+    user.role === "DELIVERY" && delivery.personnel?.userId === user.id;
 
   const availableStatuses = DELIVERY_TARGET_STATUSES.filter((status) =>
     canAdvanceDelivery(
@@ -155,6 +159,15 @@ export default async function DeliveryDetailPage({
             />
           </Card>
         </div>
+
+        {isAssignedCourier ? (
+          <Card
+            title="Share my location"
+            description="Your latest coordinates are shown on the customer's order page."
+          >
+            <CourierLocationControl orderId={delivery.order.id} />
+          </Card>
+        ) : null}
       </div>
     </main>
   );

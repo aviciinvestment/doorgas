@@ -44,6 +44,10 @@ export default async function VendorProfilePage() {
           <ProfileForm
             businessName={profile.businessName}
             description={profile.description ?? ""}
+            frontageImageUrl={profile.frontageImageUrl ?? ""}
+            phone={profile.phone ?? ""}
+            openingHours={profile.openingHours ?? ""}
+            serviceAreas={profile.serviceAreas ?? ""}
             location={profile.location}
             active={profile.active}
           />

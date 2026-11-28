@@ -3,8 +3,11 @@ import type { ReactNode } from "react";
 
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
+import { getCurrentUser } from "@/lib/auth";
 
 import "./globals.css";
+
+const skipLinkCss = `.dg-skip-link{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.dg-skip-link:focus{position:fixed;top:1rem;left:1rem;z-index:100;width:auto;height:auto;margin:0;overflow:visible;clip:auto;padding:.5rem .875rem;border-radius:.5rem;background:#104654;color:#fff;font-size:.875rem;font-weight:600}`;
 
 export const metadata: Metadata = {
   title: {
@@ -16,21 +19,23 @@ export const metadata: Metadata = {
   applicationName: "DoorGas",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const user = await getCurrentUser();
+
   return (
     <html lang="en-NG">
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: skipLinkCss }} />
+      </head>
       <body className="bg-surface-base text-ink-900">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-brand-800 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white dg-focus-ring"
-        >
+        <a href="#main-content" className="dg-skip-link dg-focus-ring">
           Skip to content
         </a>
-        <SiteHeader />
-        <main id="main-content" className="min-h-[60vh]">
+        <SiteHeader user={user} />
+        <div id="main-content" className="min-h-[60vh] dg-enter">
           {children}
-        </main>
-        <SiteFooter />
+        </div>
+        <SiteFooter user={user} />
       </body>
     </html>
   );

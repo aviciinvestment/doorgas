@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export const PAYSTACK_BASE_URL = "https://api.paystack.co";
+export const PAYSTACK_BASE_URL =
+  process.env.PAYSTACK_BASE_URL ?? "https://api.paystack.co";
 
 export type PaystackInitializeInput = {
   reference: string;

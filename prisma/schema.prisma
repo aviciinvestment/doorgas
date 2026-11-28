@@ -21,6 +21,12 @@ enum VendorStatus {
   SUSPENDED
 }
 
+enum KycStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum OrderStatus {
   PENDING_PAYMENT
   PAYMENT_CONFIRMED
@@ -58,6 +64,9 @@ enum NotificationType {
   DELIVERY_ASSIGNMENT
   DELIVERY_PROGRESS
   ORDER_COMPLETION
+  KYC_SUBMITTED
+  KYC_APPROVED
+  KYC_REJECTED
   GENERAL
 }
 
@@ -69,30 +78,32 @@ enum ComplaintStatus {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  name         String?
-  phone        String?
-  role         Role     @default(CUSTOMER)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String
+  name            String?
+  phone           String?
+  role            Role      @default(CUSTOMER)
+  emailVerifiedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  customerProfile     CustomerProfile?
-  vendorProfile       VendorProfile?
-  deliveryPersonnel   DeliveryPersonnel?
-  addresses           Address[]
-  customerFollows     Follow[]             @relation("CustomerFollows")
-  vendorFollows       Follow[]             @relation("VendorFollows")
-  customerOrders      Order[]              @relation("CustomerOrders")
-  vendorOrders        Order[]              @relation("VendorOrders")
-  reviews             Review[]
-  notifications       Notification[]
-  complaints          Complaint[]
-  adminLogs           AdminActivityLog[]   @relation("AdminLogs")
-  sessions            Session[]
-  passwordResetTokens PasswordResetToken[]
-  loginAttempts       LoginAttempt[]
+  customerProfile        CustomerProfile?
+  vendorProfile          VendorProfile?
+  deliveryPersonnel      DeliveryPersonnel?
+  addresses              Address[]
+  customerFollows        Follow[]                @relation("CustomerFollows")
+  vendorFollows          Follow[]                @relation("VendorFollows")
+  customerOrders         Order[]                 @relation("CustomerOrders")
+  vendorOrders           Order[]                 @relation("VendorOrders")
+  reviews                Review[]
+  notifications          Notification[]
+  complaints             Complaint[]
+  adminLogs              AdminActivityLog[]      @relation("AdminLogs")
+  sessions               Session[]
+  passwordResetTokens    PasswordResetToken[]
+  emailVerificationCodes EmailVerificationCode[]
+  loginAttempts          LoginAttempt[]
 
   @@index([role])
 }
@@ -111,17 +122,22 @@ model VendorProfile {
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   status       VendorStatus @default(PENDING)
   active       Boolean      @default(false)
-  businessName String
-  description  String?
-  pricePerKg   Decimal?     @db.Decimal(12, 2)
-  location     String
+  businessName      String
+  description       String?
+  frontageImageUrl  String?
+  phone             String?
+  openingHours      String?
+  serviceAreas      String?
+  pricePerKg        Decimal?     @db.Decimal(12, 2)
+  location          String
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
-  documents     VendorDocument[]
-  verifications VendorVerification[]
-  locations     VendorLocation[]
-  prices        VendorPrice[]
+  documents      VendorDocument[]
+  verifications  VendorVerification[]
+  kycSubmissions VendorKycSubmission[]
+  locations      VendorLocation[]
+  prices         VendorPrice[]
 
   @@index([status, active])
   @@index([businessName])
@@ -151,6 +167,42 @@ model VendorVerification {
   updatedAt  DateTime      @updatedAt
 
   @@index([vendorId, status])
+}
+
+model EmailVerificationCode {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model VendorKycSubmission {
+  id                  String        @id @default(cuid())
+  vendorId            String
+  vendor              VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  businessName        String
+  businessType        String?
+  bvn                 String
+  cacDocumentUrl      String
+  landCertificateUrl  String
+  locationDescription String
+  latitude            Decimal?      @db.Decimal(10, 7)
+  longitude           Decimal?      @db.Decimal(10, 7)
+  details             String?
+  status              KycStatus     @default(PENDING)
+  notes               String?
+  reviewedBy          String?
+  reviewedAt          DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@index([status])
+  @@index([vendorId])
 }
 
 model Address {
@@ -291,16 +343,43 @@ model Delivery {
 }
 
 model DeliveryPersonnel {
-  id          String   @id @default(cuid())
-  userId      String   @unique
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  vehicleType String?
-  plateNumber String?
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicleType       String?
+  plateNumber       String?
+  active            Boolean   @default(true)
+  currentLatitude   Decimal?  @db.Decimal(10, 7)
+  currentLongitude  Decimal?  @db.Decimal(10, 7)
+  locationUpdatedAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  deliveries Delivery[]
+  deliveries     Delivery[]
+  kycSubmissions CourierKycSubmission[]
+}
+
+model CourierKycSubmission {
+  id                     String            @id @default(cuid())
+  personnelId            String
+  personnel              DeliveryPersonnel @relation(fields: [personnelId], references: [id], onDelete: Cascade)
+  bvn                    String
+  idDocumentUrl          String
+  proofOfAddressUrl      String
+  vehicleRegistrationUrl String?
+  locationDescription    String
+  latitude               Decimal?          @db.Decimal(10, 7)
+  longitude              Decimal?          @db.Decimal(10, 7)
+  details                String?
+  status                 KycStatus         @default(PENDING)
+  notes                  String?
+  reviewedBy             String?
+  reviewedAt             DateTime?
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+
+  @@index([status])
+  @@index([personnelId])
 }
 
 model Review {

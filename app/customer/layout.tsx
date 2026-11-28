@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { logout } from "@/app/actions/auth";
 import { requireCustomer } from "@/components/customer/guard";
-import { Button } from "@/components/ui/Button";
 
 export const dynamic = "force-dynamic";
 
@@ -23,31 +21,13 @@ export default async function CustomerLayout({ children }: { children: ReactNode
   return (
     <div className="min-h-screen bg-surface-base">
       <header className="border-b border-surface-border bg-surface-raised">
-        <div className="dg-container flex flex-col gap-5 py-5 sm:py-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/customer"
-              className="grid h-10 w-10 place-items-center rounded-xl bg-brand-800 text-sm font-bold text-white dg-focus-ring"
-              aria-label="DoorGas customer overview"
-            >
-              DG
-            </Link>
-            <div>
-              <p className="text-sm font-bold tracking-tight text-ink-950">DoorGas</p>
-              <p className="text-xs text-ink-500">Customer dashboard</p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-4 lg:justify-end">
-            <div className="min-w-0 text-left lg:text-right">
-              <p className="truncate text-sm font-semibold text-ink-900">{displayName}</p>
-              <p className="truncate text-xs text-ink-500">{user.email}</p>
-            </div>
-            <form action={logout}>
-              <Button type="submit" variant="secondary" size="sm">
-                Log out
-              </Button>
-            </form>
+        <div className="dg-container flex flex-col gap-2 py-4 sm:py-5 lg:flex-row lg:items-center lg:justify-between">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-700">
+            Customer workspace
+          </p>
+          <div className="min-w-0 text-left lg:text-right">
+            <p className="truncate text-sm font-semibold text-ink-900">{displayName}</p>
+            <p className="truncate text-xs text-ink-500">{user.email}</p>
           </div>
         </div>
 

@@ -1,3 +1,5 @@
+import { CardRail } from "@/components/marketing/CardRail";
+import { ScrollReveal } from "@/components/marketing/ScrollReveal";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -10,12 +12,30 @@ export interface FeaturedVendor {
   businessName: string;
   location: string;
   pricePerKg: string | number | null;
+  frontageImageUrl?: string | null;
+  phone?: string | null;
+  openingHours?: string | null;
+  serviceAreas?: string | null;
   verified: boolean;
 }
 
 export interface FeaturedVendorsProps {
   vendors: FeaturedVendor[];
+  browseHref?: string;
+  signupHref?: string;
   className?: string;
+}
+
+function frontageSource(value: string | null | undefined) {
+  if (!value) return "/vendor-frontage.svg";
+  if (value.startsWith("/") && !value.startsWith("//")) return value;
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" || url.protocol === "http:") return url.toString();
+  } catch {
+    return "/vendor-frontage.svg";
+  }
+  return "/vendor-frontage.svg";
 }
 
 function formatPricePerKg(value: string | number | null) {
@@ -34,7 +54,12 @@ function formatPricePerKg(value: string | number | null) {
   return trimmed.startsWith("₦") ? `${trimmed} / kg` : `₦${trimmed} / kg`;
 }
 
-export function FeaturedVendors({ vendors, className = "" }: FeaturedVendorsProps) {
+export function FeaturedVendors({
+  vendors,
+  browseHref = "/register/customer",
+  signupHref = "/register/customer",
+  className = "",
+}: FeaturedVendorsProps) {
   return (
     <section
       id="vendors"
@@ -52,86 +77,102 @@ export function FeaturedVendors({ vendors, className = "" }: FeaturedVendorsProp
             title="Verified vendors near you"
             description="Compare clear per-kilogram prices and follow the businesses you trust before you order."
           />
-          <Button href="/register/customer" variant="secondary" size="sm">
+          <Button href={browseHref} variant="secondary" size="sm">
             Browse all vendors
           </Button>
         </div>
 
         <div className="mt-10">
           {vendors.length === 0 ? (
-            <EmptyState
-              title="Verified vendors are being onboarded"
-              description="We are building our network in Onitsha. Create a customer account to be notified when approved businesses become available."
-              action={
-                <Button href="/register/customer" size="sm">
-                  Get early access
-                </Button>
-              }
-            />
+            <ScrollReveal>
+              <EmptyState
+                title="Verified vendors are being onboarded"
+                description="We are building our network in Onitsha. Create a customer account to be notified when approved businesses become available."
+                action={
+                  <Button href={signupHref} size="sm">
+                    Get early access
+                  </Button>
+                }
+              />
+            </ScrollReveal>
           ) : (
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {vendors.map((vendor) => (
-                <li key={vendor.id} className="h-full">
-                  <Card
-                    className="flex h-full flex-col"
-                    bodyClassName="flex flex-1 flex-col"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <StatusBadge
-                        status={
-                          vendor.verified ? "Verified" : "Verification pending"
-                        }
+            <CardRail label="featured vendors">
+              {vendors.map((vendor, index) => (
+                <div
+                  key={vendor.id}
+                  data-stack-card
+                  className="dg-stack-card h-full min-w-0"
+                >
+                  <ScrollReveal className="h-full" index={index} direction="side">
+                    <Card
+                      className="dg-glass flex h-full flex-col"
+                      bodyClassName="flex flex-1 flex-col"
+                    >
+                      <div
+                        role="img"
+                        aria-label={`${vendor.businessName} shop frontage`}
+                        className="h-36 w-full rounded-xl border border-surface-border bg-cover bg-center"
+                        style={{
+                          backgroundImage: `url("${encodeURI(frontageSource(vendor.frontageImageUrl)).replace(/"/g, "%22")}")`,
+                        }}
                       />
-                      <Badge tone="neutral">Gas business</Badge>
-                    </div>
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <StatusBadge
+                          status={
+                            vendor.verified ? "Verified" : "Verification pending"
+                          }
+                        />
+                        <Badge tone="neutral">Gas business</Badge>
+                      </div>
 
-                    <h3 className="mt-5 text-xl font-semibold tracking-tight text-ink-950">
-                      {vendor.businessName}
-                    </h3>
-                    <p className="mt-2 flex items-start gap-2 text-sm text-ink-500">
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="mt-0.5 h-4 w-4 shrink-0 text-brand-600"
-                      >
-                        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
-                        <circle cx="12" cy="10" r="2.5" />
-                      </svg>
-                      {vendor.location}
-                    </p>
-
-                    <div className="mt-6 rounded-xl bg-surface-sunken px-4 py-3.5">
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-500">
-                        Price per kg
+                      <h3 className="mt-5 text-xl font-semibold tracking-tight text-ink-950">
+                        {vendor.businessName}
+                      </h3>
+                      <p className="mt-2 flex items-start gap-2 text-sm text-ink-500">
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-brand-600"
+                        >
+                          <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                          <circle cx="12" cy="10" r="2.5" />
+                        </svg>
+                        {vendor.location}
                       </p>
-                      <p className="mt-1 text-xl font-bold tabular-nums text-brand-800">
-                        {formatPricePerKg(vendor.pricePerKg)}
-                      </p>
-                    </div>
 
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">
-                      <Button
-                        href={`/customer/vendors/${vendor.id}`}
-                        variant="secondary"
-                        size="sm"
-                      >
-                        View business
-                      </Button>
-                      <span className="text-xs font-medium text-ink-500">
-                        {vendor.verified
-                          ? "Approved for orders"
-                          : "Not yet open for orders"}
-                      </span>
-                    </div>
-                  </Card>
-                </li>
+                      <div className="mt-6 rounded-xl bg-surface-sunken px-4 py-3.5">
+                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-500">
+                          Price per kg
+                        </p>
+                        <p className="mt-1 text-xl font-bold tabular-nums text-brand-800">
+                          {formatPricePerKg(vendor.pricePerKg)}
+                        </p>
+                      </div>
+
+                      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">
+                        <Button
+                          href={`/customer/vendors/${vendor.id}`}
+                          variant="secondary"
+                          size="sm"
+                        >
+                          View business
+                        </Button>
+                        <span className="text-xs font-medium text-ink-500">
+                          {vendor.verified
+                            ? "Approved for orders"
+                            : "Not yet open for orders"}
+                        </span>
+                      </div>
+                    </Card>
+                  </ScrollReveal>
+                </div>
               ))}
-            </ul>
+            </CardRail>
           )}
         </div>
       </div>

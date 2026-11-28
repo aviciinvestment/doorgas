@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { CancelOrderForm } from "@/components/customer/CancelOrderForm";
 import { requireCustomer } from "@/components/customer/guard";
 import { canShowPayNow } from "@/components/customer/order-status";
+import LiveDeliveryMap from "@/components/maps/LiveDeliveryMap";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -40,13 +41,37 @@ export default async function CustomerOrderDetailPage({
       createdAt: true,
       updatedAt: true,
       vendor: {
-        select: { vendorProfile: { select: { businessName: true } } },
+        select: {
+          vendorProfile: {
+            select: {
+              businessName: true,
+              locations: {
+                orderBy: [{ isPrimary: "desc" }, { updatedAt: "desc" }],
+                take: 1,
+                select: { latitude: true, longitude: true, address: true },
+              },
+            },
+          },
+        },
       },
       items: {
         select: { id: true, description: true, quantityKg: true, unitPrice: true, lineTotal: true },
       },
       payment: {
         select: { status: true, reference: true, amount: true, accessCode: true },
+      },
+      delivery: {
+        select: {
+          status: true,
+          personnel: {
+            select: {
+              currentLatitude: true,
+              currentLongitude: true,
+              locationUpdatedAt: true,
+              user: { select: { name: true } },
+            },
+          },
+        },
       },
     },
   });
@@ -56,6 +81,14 @@ export default async function CustomerOrderDetailPage({
   const vendorName = order.vendor.vendorProfile?.businessName ?? "Gas vendor";
   const paymentStatus = order.payment?.status ?? "PENDING";
   const canPay = canShowPayNow(order.status, order.payment?.status);
+  const delivery = order.delivery;
+  const courier = delivery?.personnel;
+  const courierLatitude = courier?.currentLatitude ? courier.currentLatitude.toNumber() : null;
+  const courierLongitude = courier?.currentLongitude ? courier.currentLongitude.toNumber() : null;
+  const vendorLocation = order.vendor.vendorProfile?.locations[0];
+  const vendorLatitude = vendorLocation?.latitude ? vendorLocation.latitude.toNumber() : null;
+  const vendorLongitude = vendorLocation?.longitude ? vendorLocation.longitude.toNumber() : null;
+  const hasTrackingMap = vendorLatitude !== null && vendorLongitude !== null;
 
   return (
     <div className="space-y-8">
@@ -120,6 +153,58 @@ export default async function CustomerOrderDetailPage({
                 </dd>
               </div>
             </dl>
+          </Card>
+
+          <Card
+            title="Live delivery map"
+            description="Track your location, the vendor, and your courier in real time on one map."
+          >
+            <div className="space-y-5">
+              <dl className="grid gap-4 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="font-semibold text-ink-800">Delivery status</dt>
+                  <dd className="mt-1">
+                    <StatusBadge status={delivery?.status ?? "UNASSIGNED"} />
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-ink-800">Last courier update</dt>
+                  <dd className="mt-1 text-ink-600">
+                    {courier?.locationUpdatedAt ? formatDate(courier.locationUpdatedAt) : "Not shared yet"}
+                  </dd>
+                </div>
+              </dl>
+
+              <p className="text-sm text-ink-600">
+                {courier ? `Courier: ${courier.user.name ?? "Delivery personnel"}` : "No courier has been assigned yet."}
+              </p>
+
+              {hasTrackingMap ? (
+                <LiveDeliveryMap
+                  reference={order.reference}
+                  initialVendor={{
+                    latitude: vendorLatitude,
+                    longitude: vendorLongitude,
+                    name: vendorName,
+                    address: vendorLocation?.address ?? order.vendor.vendorProfile?.businessName ?? null,
+                  }}
+                  initialCourier={
+                    courierLatitude !== null && courierLongitude !== null
+                      ? {
+                          latitude: courierLatitude,
+                          longitude: courierLongitude,
+                          name: courier?.user.name ?? "Courier",
+                          locationUpdatedAt: courier?.locationUpdatedAt?.toISOString() ?? null,
+                        }
+                      : null
+                  }
+                />
+              ) : (
+                <p role="status" className="rounded-xl border border-surface-border bg-surface-sunken px-4 py-3 text-sm leading-6 text-ink-600">
+                  Vendor map coordinates are not available yet. Ask the vendor to set a primary location.
+                </p>
+              )}
+            </div>
           </Card>
         </div>
 

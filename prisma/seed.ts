@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient, Role, VendorStatus } from "@prisma/client";
+import { KycStatus, Prisma, PrismaClient, Role, VendorStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
@@ -19,6 +19,7 @@ async function upsertUser(params: {
   role: Role;
 }) {
   const passwordHash = await bcrypt.hash(params.password, 10);
+  const emailVerifiedAt = new Date();
   return prisma.user.upsert({
     where: { email: params.email },
     update: {
@@ -26,6 +27,7 @@ async function upsertUser(params: {
       phone: params.phone,
       role: params.role,
       passwordHash,
+      emailVerifiedAt,
     },
     create: {
       email: params.email,
@@ -33,13 +35,14 @@ async function upsertUser(params: {
       phone: params.phone,
       role: params.role,
       passwordHash,
+      emailVerifiedAt,
     },
   });
 }
 
 async function seed() {
   const admin = await upsertUser({
-    email: "admin@doorgas.local",
+    email: process.env.ADMIN_EMAIL ?? "admin@doorgas.local",
     password: "AdminPass123!",
     name: "DoorGas Admin",
     phone: "08000000001",
@@ -66,24 +69,45 @@ async function seed() {
       name: "Chukwu Gas",
       businessName: "Chukwu Gas Supply",
       location: "Onitsha Main Market, Anambra",
+      latitude: 6.14,
+      longitude: 6.82,
       pricePerKg: "1450.00",
       phone: "08000000003",
+      frontageImageUrl: "/vendor-frontage.svg",
+      openingHours: "Mon-Sat, 8:00am-6:00pm",
+      serviceAreas: "Onitsha Main Market, Ogbaru, Idemili",
+
+
     },
     {
       email: "vendor2@doorgas.local",
       name: "Nkem Energy",
       businessName: "Nkem Energy Hub",
       location: "Awka Road, Onitsha, Anambra",
+      latitude: 6.16,
+      longitude: 6.8,
       pricePerKg: "1500.00",
       phone: "08000000004",
+      frontageImageUrl: "/vendor-frontage.svg",
+      openingHours: "Mon-Sat, 9:00am-5:00pm",
+      serviceAreas: "Awka Road, GRA, Nkpor",
+
+
     },
     {
       email: "vendor3@doorgas.local",
       name: "Ugo Gas",
       businessName: "Ugo Gas & Logistics",
       location: "Fegge, Onitsha, Anambra",
+      latitude: 6.13,
+      longitude: 6.81,
       pricePerKg: "1480.00",
       phone: "08000000005",
+      frontageImageUrl: "/vendor-frontage.svg",
+      openingHours: "Daily, 7:00am-7:00pm",
+      serviceAreas: "Fegge, Ochanja, Inland Town",
+
+
     },
   ] as const;
 
@@ -103,8 +127,13 @@ async function seed() {
         active: true,
         businessName: v.businessName,
         description: `${v.businessName} verified DoorGas vendor.`,
+        frontageImageUrl: v.frontageImageUrl,
+        phone: v.phone,
+        openingHours: v.openingHours,
+        serviceAreas: v.serviceAreas,
         pricePerKg: new Prisma.Decimal(v.pricePerKg),
         location: v.location,
+
       },
       create: {
         userId: user.id,
@@ -112,8 +141,13 @@ async function seed() {
         active: true,
         businessName: v.businessName,
         description: `${v.businessName} verified DoorGas vendor.`,
+        frontageImageUrl: v.frontageImageUrl,
+        phone: v.phone,
+        openingHours: v.openingHours,
+        serviceAreas: v.serviceAreas,
         pricePerKg: new Prisma.Decimal(v.pricePerKg),
         location: v.location,
+
       },
     });
 
@@ -131,8 +165,18 @@ async function seed() {
 
     const existingLocation = await prisma.vendorLocation.findFirst({
       where: { vendorId: vendorProfile.id, address: v.location },
+      select: { id: true },
     });
-    if (!existingLocation) {
+    if (existingLocation) {
+      await prisma.vendorLocation.update({
+        where: { id: existingLocation.id },
+        data: {
+          latitude: new Prisma.Decimal(v.latitude),
+          longitude: new Prisma.Decimal(v.longitude),
+          isPrimary: true,
+        },
+      });
+    } else {
       await prisma.vendorLocation.create({
         data: {
           vendorId: vendorProfile.id,
@@ -140,10 +184,13 @@ async function seed() {
           city: "Onitsha",
           state: "Anambra",
           country: "Nigeria",
+          latitude: new Prisma.Decimal(v.latitude),
+          longitude: new Prisma.Decimal(v.longitude),
           isPrimary: true,
         },
       });
     }
+
 
     const existingVerification = await prisma.vendorVerification.findFirst({
       where: { vendorId: vendorProfile.id, status: VendorStatus.APPROVED },
@@ -159,6 +206,29 @@ async function seed() {
         },
       });
     }
+
+    const existingVendorKyc = await prisma.vendorKycSubmission.findFirst({
+      where: { vendorId: vendorProfile.id, status: KycStatus.APPROVED },
+      select: { id: true },
+    });
+    if (!existingVendorKyc) {
+      await prisma.vendorKycSubmission.create({
+        data: {
+          vendorId: vendorProfile.id,
+          businessName: v.businessName,
+          businessType: "Retail gas supply",
+          bvn: "00000000000",
+          cacDocumentUrl: `/seed/kyc/${v.email}-cac.pdf`,
+          landCertificateUrl: `/seed/kyc/${v.email}-land.pdf`,
+          locationDescription: v.location,
+          details: "Seeded KYC record for demo account.",
+          status: KycStatus.APPROVED,
+          notes: "Seeded as approved KYC.",
+          reviewedBy: admin.id,
+          reviewedAt: new Date(),
+        },
+      });
+    }
   }
 
   const delivery = await upsertUser({
@@ -169,16 +239,49 @@ async function seed() {
     role: Role.DELIVERY,
   });
 
-  await prisma.deliveryPersonnel.upsert({
+  const courierLocationUpdatedAt = new Date();
+
+  const personnel = await prisma.deliveryPersonnel.upsert({
     where: { userId: delivery.id },
-    update: { active: true, vehicleType: "Bike", plateNumber: "AN-DOOR-001" },
+    update: {
+      active: true,
+      vehicleType: "Bike",
+      plateNumber: "AN-DOOR-001",
+      currentLatitude: new Prisma.Decimal(6.15),
+      currentLongitude: new Prisma.Decimal(6.82),
+      locationUpdatedAt: courierLocationUpdatedAt,
+    },
     create: {
       userId: delivery.id,
       active: true,
       vehicleType: "Bike",
       plateNumber: "AN-DOOR-001",
+      currentLatitude: new Prisma.Decimal(6.15),
+      currentLongitude: new Prisma.Decimal(6.82),
+      locationUpdatedAt: courierLocationUpdatedAt,
     },
   });
+
+  const existingCourierKyc = await prisma.courierKycSubmission.findFirst({
+    where: { personnelId: personnel.id, status: KycStatus.APPROVED },
+    select: { id: true },
+  });
+  if (!existingCourierKyc) {
+    await prisma.courierKycSubmission.create({
+      data: {
+        personnelId: personnel.id,
+        bvn: "00000000000",
+        idDocumentUrl: "/seed/kyc/delivery-id.pdf",
+        proofOfAddressUrl: "/seed/kyc/delivery-address.pdf",
+        vehicleRegistrationUrl: "/seed/kyc/delivery-vehicle.pdf",
+        locationDescription: "Onitsha, Anambra, Nigeria",
+        status: KycStatus.APPROVED,
+        notes: "Seeded as approved KYC.",
+        reviewedBy: admin.id,
+        reviewedAt: new Date(),
+      },
+    });
+  }
 }
 
 seed()

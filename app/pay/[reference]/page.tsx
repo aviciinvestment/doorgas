@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PaymentStatus } from "@prisma/client";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { PaymentPanel } from "@/components/payment/PaymentPanel";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -45,9 +46,11 @@ export default async function PayPage({
         <header className="space-y-3">
           <Link
             href="/"
-            className="inline-flex text-sm font-semibold text-brand-700 hover:text-brand-800 dg-focus-ring"
+            aria-label="Back to DoorGas home"
+            className="inline-flex items-center gap-2 rounded-xl text-brand-700 transition-colors hover:text-brand-800 dg-focus-ring"
           >
-            ← DoorGas
+            <span aria-hidden="true">←</span>
+            <BrandLogo />
           </Link>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Pay for your order</h1>
           <p className="text-sm leading-6 text-ink-600">

@@ -1,12 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { CardRail } from "@/components/marketing/CardRail";
 import { FeaturedVendors, type FeaturedVendor } from "@/components/marketing/FeaturedVendors";
+import { ScrollReveal } from "@/components/marketing/ScrollReveal";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { createAccountHref, dashboardHref, findGasHref } from "@/lib/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -102,24 +106,6 @@ function Icon({
   );
 }
 
-const previewItems = [
-  {
-    icon: "shield" as const,
-    title: "Verified businesses only",
-    description: "Approved vendors are clearly marked.",
-  },
-  {
-    icon: "tag" as const,
-    title: "Clear price per kilogram",
-    description: "Compare before you commit.",
-  },
-  {
-    icon: "lock" as const,
-    title: "Secure Paystack checkout",
-    description: "Payments verified before fulfilment.",
-  },
-];
-
 const trustItems = [
   {
     icon: "shield" as const,
@@ -170,6 +156,13 @@ const steps = [
   },
 ];
 
+const journeyHints = [
+  "Compare verified vendors",
+  "Save businesses you trust",
+  "Choose quantity and delivery",
+  "Pay securely and track",
+];
+
 const faqs = [
   {
     question: "How do I know a vendor is verified?",
@@ -209,6 +202,10 @@ async function getFeaturedVendors(): Promise<FeaturedVendor[]> {
         businessName: true,
         location: true,
         pricePerKg: true,
+        frontageImageUrl: true,
+        phone: true,
+        openingHours: true,
+        serviceAreas: true,
         prices: {
           orderBy: { effectiveAt: "desc" },
           take: 1,
@@ -222,6 +219,10 @@ async function getFeaturedVendors(): Promise<FeaturedVendor[]> {
       businessName: vendor.businessName,
       location: vendor.location,
       pricePerKg: (vendor.prices[0]?.pricePerKg ?? vendor.pricePerKg)?.toString() ?? null,
+      frontageImageUrl: vendor.frontageImageUrl,
+      phone: vendor.phone,
+      openingHours: vendor.openingHours,
+      serviceAreas: vendor.serviceAreas,
       verified: true,
     }));
   } catch {
@@ -230,7 +231,10 @@ async function getFeaturedVendors(): Promise<FeaturedVendor[]> {
 }
 
 export default async function HomePage() {
-  const featuredVendors = await getFeaturedVendors();
+  const [featuredVendors, user] = await Promise.all([getFeaturedVendors(), getCurrentUser()]);
+  const discoverHref = findGasHref(user);
+  const accountHref = createAccountHref(user);
+  const vendorHref = user ? dashboardHref(user.role) : "/register/vendor";
 
   return (
     <>
@@ -240,14 +244,14 @@ export default async function HomePage() {
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-32 -top-40 h-[28rem] w-[28rem] rounded-full bg-brand-100/70 blur-3xl"
+          className="pointer-events-none absolute -right-40 -top-48 h-[32rem] w-[32rem] rounded-full bg-brand-100/60 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-0 h-72 w-72 rounded-full bg-accent-100/60 blur-3xl"
+          className="pointer-events-none absolute -bottom-32 left-0 h-80 w-80 rounded-full bg-accent-100/50 blur-3xl"
         />
-        <div className="dg-container relative grid gap-12 py-16 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16 lg:py-24">
-          <div>
+        <div className="dg-container relative py-16 sm:py-20 lg:py-24">
+          <div className="max-w-3xl">
             <Badge tone="brand" dot>
               Now serving Onitsha, Anambra State
             </Badge>
@@ -255,15 +259,15 @@ export default async function HomePage() {
               Cooking gas,{" "}
               <span className="text-brand-700">delivered with confidence.</span>
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-ink-600">
+            <p className="mt-6 max-w-2xl text-lg leading-8 text-ink-600">
               Discover verified gas businesses nearby, follow the ones you
               trust, order in minutes and pay securely for delivery.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button href="/register/customer" size="lg">
+              <Button href={discoverHref} size="lg">
                 Find gas near me
               </Button>
-              <Button href="/register/vendor" size="lg" variant="secondary">
+              <Button href={vendorHref} size="lg" variant="secondary">
                 I&apos;m a gas vendor
               </Button>
             </div>
@@ -283,81 +287,57 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="relative">
-            <div className="rounded-panel border border-surface-border bg-white p-5 shadow-float sm:p-7">
-              <div className="flex items-center justify-between gap-3">
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-ink-500">
-                  <span
-                    aria-hidden="true"
-                    className="h-2.5 w-2.5 rounded-full bg-success"
-                  />
-                  Marketplace preview
-                </p>
-                <Badge tone="accent">Onitsha</Badge>
-              </div>
-
-              <div className="mt-6 rounded-2xl border border-surface-border bg-surface-base p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-500">
-                  Your location
-                </p>
-                <div className="mt-2 flex items-center gap-3 rounded-xl bg-white px-4 py-3 shadow-sm">
-                  <Icon name="pin" className="h-5 w-5 shrink-0 text-brand-600" />
-                  <span className="text-sm font-medium text-ink-800">
-                    Onitsha, Anambra State
-                  </span>
-                </div>
-                <Button href="/register/customer" fullWidth className="mt-3">
-                  Check availability
-                </Button>
-              </div>
-
-              <ul className="mt-6 space-y-4">
-                {previewItems.map((item) => (
-                  <li key={item.title} className="flex items-start gap-3">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
-                      <Icon name={item.icon} className="h-5 w-5" />
+          <nav aria-label="Customer journey" className="mt-12 max-w-5xl">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">
+              Your path to gas
+            </p>
+            <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {steps.map((step, index) => (
+                <li key={step.title}>
+                  <a
+                    href={index < 2 ? "#vendors" : "#how-it-works"}
+                    className="dg-glass dg-lift flex h-full items-start gap-3 rounded-panel p-4 dg-focus-ring"
+                  >
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-800 text-xs font-bold tabular-nums text-white">
+                      {String(index + 1).padStart(2, "0")}
                     </span>
                     <span>
-                      <span className="block text-sm font-semibold text-ink-800">
-                        {item.title}
+                      <span className="block text-sm font-semibold text-ink-900">
+                        {step.title}
                       </span>
-                      <span className="block text-xs leading-5 text-ink-500">
-                        {item.description}
+                      <span className="mt-1 block text-xs leading-5 text-ink-500">
+                        {journeyHints[index]}
                       </span>
                     </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="absolute -bottom-5 -left-4 hidden rounded-2xl border border-surface-border bg-white px-4 py-3 shadow-soft sm:block">
-              <p className="text-xs font-semibold text-ink-800">
-                Follow vendors you trust
-              </p>
-              <p className="mt-1 text-xs text-ink-500">
-                One place for updates and reorders.
-              </p>
-            </div>
-          </div>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
         </div>
       </section>
 
       <section aria-label="Why DoorGas" className="border-b border-surface-border bg-white">
-        <div className="dg-container grid grid-cols-2 gap-x-6 gap-y-8 py-10 lg:grid-cols-4">
-          {trustItems.map((item) => (
-            <div key={item.title} className="flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
-                <Icon name={item.icon} className="h-5 w-5" />
-              </span>
-              <span>
-                <span className="block text-sm font-semibold text-ink-900">
-                  {item.title}
+        <div className="dg-container py-10">
+          <div className="dg-glass grid grid-cols-2 gap-x-6 gap-y-8 rounded-panel px-5 py-7 sm:px-7 lg:grid-cols-4">
+          {trustItems.map((item, index) => (
+            <ScrollReveal key={item.title} index={index}>
+              <div className="flex items-start gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+                  <Icon name={item.icon} className="h-5 w-5" />
                 </span>
-                <span className="block text-xs leading-5 text-ink-500">
-                  {item.description}
+                <span>
+                  <span className="block text-sm font-semibold text-ink-900">
+                    {item.title}
+                  </span>
+                  <span className="block text-xs leading-5 text-ink-500">
+                    {item.description}
+                  </span>
                 </span>
-              </span>
-            </div>
+              </div>
+            </ScrollReveal>
           ))}
+          </div>
         </div>
       </section>
 
@@ -368,32 +348,44 @@ export default async function HomePage() {
             title="From search to stove, in clear steps"
             description="DoorGas keeps the journey simple so you can focus on getting gas, not chasing information."
           />
-          <ol className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <CardRail label="customer journey steps" className="mt-12">
             {steps.map((step, index) => (
-              <li key={step.title}>
-                <Card className="h-full" bodyClassName="flex h-full flex-col">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-800 text-sm font-bold tabular-nums text-white">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <Icon name={step.icon} className="h-6 w-6 text-accent-600" />
-                  </div>
-                  <h3 className="mt-5 text-lg font-bold tracking-tight text-ink-950">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-ink-600">
-                    {step.description}
-                  </p>
-                </Card>
-              </li>
+              <div
+                key={step.title}
+                data-stack-card
+                className="dg-stack-card min-w-0"
+              >
+                <ScrollReveal className="h-full" index={index} direction="side">
+                  <Card className="dg-glass h-full" bodyClassName="flex h-full flex-col">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-800 text-sm font-bold tabular-nums text-white">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <Icon name={step.icon} className="h-6 w-6 text-accent-600" />
+                    </div>
+                    <h3 className="mt-5 text-lg font-bold tracking-tight text-ink-950">
+                      {step.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-ink-600">
+                      {step.description}
+                    </p>
+                  </Card>
+                </ScrollReveal>
+              </div>
             ))}
-          </ol>
+          </CardRail>
           <p className="mt-8 text-sm leading-6 text-ink-500">
             Prices and availability are set by each business. DoorGas shows the
             details before you pay.
           </p>
         </div>
       </section>
+
+      <FeaturedVendors
+        vendors={featuredVendors}
+        browseHref={discoverHref}
+        signupHref={accountHref}
+      />
 
       <section className="border-y border-surface-border bg-surface-raised py-20 sm:py-24">
         <div className="dg-container">
@@ -404,7 +396,8 @@ export default async function HomePage() {
             description="Customers get clarity and control. Verified gas businesses get a credible storefront and a steady stream of ready-to-order customers."
           />
           <div className="mt-12 grid gap-6 lg:grid-cols-2">
-            <Card className="h-full" bodyClassName="flex h-full flex-col">
+            <ScrollReveal className="h-full" direction="side">
+              <Card className="h-full" bodyClassName="flex h-full flex-col">
               <div className="flex items-center justify-between gap-3">
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-700">
                   <Icon name="search" className="h-6 w-6" />
@@ -430,13 +423,15 @@ export default async function HomePage() {
                   </li>
                 ))}
               </ul>
-              <Button href="/register/customer" className="mt-8 self-start">
+              <Button href={accountHref} className="mt-8 self-start">
                 Create customer account
               </Button>
-            </Card>
+              </Card>
+            </ScrollReveal>
 
-            <Card className="h-full" bodyClassName="flex h-full flex-col">
-              <div className="flex items-center justify-between gap-3">
+            <ScrollReveal className="h-full" direction="side" index={1}>
+              <Card className="h-full" bodyClassName="flex h-full flex-col">
+                <div className="flex items-center justify-between gap-3">
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent-100 text-accent-700">
                   <Icon name="bag" className="h-6 w-6" />
                 </span>
@@ -462,18 +457,17 @@ export default async function HomePage() {
                 ))}
               </ul>
               <Button
-                href="/register/vendor"
+                href={vendorHref}
                 variant="secondary"
                 className="mt-8 self-start"
               >
                 Register your business
               </Button>
-            </Card>
+              </Card>
+            </ScrollReveal>
           </div>
         </div>
       </section>
-
-      <FeaturedVendors vendors={featuredVendors} />
 
       <section className="relative overflow-hidden bg-brand-950 py-20 text-white sm:py-24">
         <div
@@ -498,11 +492,11 @@ export default async function HomePage() {
               businesses join from other cities.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button href="/register/customer" size="lg" variant="secondary">
+              <Button href={discoverHref} size="lg" variant="secondary">
                 Explore availability
               </Button>
               <Link
-                href="/register/vendor"
+                href={vendorHref}
                 className="inline-flex h-14 items-center justify-center rounded-xl px-7 text-base font-semibold text-white transition-colors hover:bg-white/10 dg-focus-ring"
               >
                 List your business
@@ -510,10 +504,11 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <Card
-            className="border-white/15 bg-white/5 text-white shadow-none"
-            bodyClassName="p-6 sm:p-8"
-          >
+          <ScrollReveal className="h-full" direction="side">
+            <Card
+              className="border-white/15 bg-white/5 text-white shadow-none"
+              bodyClassName="p-6 sm:p-8"
+            >
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm font-semibold">Search area</p>
               <span className="rounded-pill border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white">
@@ -546,7 +541,8 @@ export default async function HomePage() {
               More locations will be added as verified vendors join the
               platform.
             </p>
-          </Card>
+            </Card>
+          </ScrollReveal>
         </div>
       </section>
 
@@ -603,7 +599,7 @@ export default async function HomePage() {
                   register your gas business and reach customers in Onitsha.
                 </p>
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <Button href="/register/customer" size="lg" variant="secondary">
+                  <Button href={accountHref} size="lg" variant="secondary">
                     Create customer account
                   </Button>
                   <a

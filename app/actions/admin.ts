@@ -16,7 +16,9 @@ import {
   type ActionResult,
   type FieldErrors,
 } from "@/lib/http";
+import { toDecimal } from "@/lib/money";
 import { canTransition } from "@/lib/order-status";
+import { vendorShowcaseSchema } from "@/lib/validation";
 
 type AdminState = ActionResult;
 
@@ -33,6 +35,13 @@ const reviewVendorSchema = z.object({
 const toggleVendorSchema = z.object({
   vendorId: idSchema,
   active: z.enum(["true", "false"]),
+});
+
+const adminVendorProfileSchema = vendorShowcaseSchema.extend({
+  vendorId: idSchema,
+  status: z.enum(["PENDING", "APPROVED", "REJECTED", "SUSPENDED"]).optional(),
+  active: z.enum(["true", "false"]).optional(),
+  pricePerKg: z.coerce.number().nonnegative("Price must be non-negative").optional(),
 });
 
 const orderUpdateSchema = z.object({
@@ -314,6 +323,80 @@ export async function toggleVendorActiveAction(formData: FormData): Promise<Admi
     revalidatePath("/");
 
     return success(nextActive ? "Vendor reinstated." : "Vendor deactivated.");
+  } catch {
+    return actionError(GENERIC_ERROR);
+  }
+}
+
+export async function updateVendorProfileAdminAction(
+  _prevState: AdminState,
+  formData: FormData,
+): Promise<AdminState> {
+  const admin = await adminContext();
+  if (!admin) return actionError(GENERIC_ERROR);
+
+  const parsed = adminVendorProfileSchema.safeParse(toInput(formData));
+  if (!parsed.success) {
+    return actionError(BAD_REQUEST, zodFieldErrors(parsed.error));
+  }
+
+  const data = parsed.data;
+  const nextActive = data.active === undefined ? undefined : data.active === "true";
+  const nextPrice = data.pricePerKg === undefined ? undefined : toDecimal(data.pricePerKg);
+
+  try {
+    const vendor = await prisma.vendorProfile.findUnique({
+      where: { id: data.vendorId },
+      select: { userId: true, businessName: true },
+    });
+    if (!vendor) return actionError("Vendor not found.");
+
+    await prisma.$transaction(async (tx) => {
+      await tx.vendorProfile.update({
+        where: { id: data.vendorId },
+        data: {
+          businessName: data.businessName,
+          description: data.description ?? null,
+          frontageImageUrl: data.frontageImageUrl ?? null,
+          phone: data.phone ?? null,
+          openingHours: data.openingHours ?? null,
+          serviceAreas: data.serviceAreas ?? null,
+          location: data.location,
+          status: data.status,
+          active: nextActive,
+          pricePerKg: nextPrice,
+        },
+      });
+
+      await writeLog(tx, admin.id, "VENDOR_PROFILE_UPDATED", "VendorProfile", data.vendorId, {
+        businessName: data.businessName,
+        description: data.description ?? null,
+        frontageImageUrl: data.frontageImageUrl ?? null,
+        phone: data.phone ?? null,
+        openingHours: data.openingHours ?? null,
+        serviceAreas: data.serviceAreas ?? null,
+        location: data.location,
+        status: data.status ?? null,
+        active: nextActive ?? null,
+        pricePerKg: data.pricePerKg ?? null,
+      });
+
+      await notify(
+        tx,
+        vendor.userId,
+        "Business profile updated",
+        `DoorGas updated the public details for "${data.businessName}".`,
+        { vendorId: data.vendorId },
+      );
+    });
+
+    revalidatePath("/");
+    revalidatePath("/admin");
+    revalidatePath("/admin/vendors");
+    revalidatePath(`/admin/vendors/${data.vendorId}`);
+    revalidatePath("/customer/vendors");
+    revalidatePath("/customer/vendors/[id]");
+    return success("Vendor profile updated.");
   } catch {
     return actionError(GENERIC_ERROR);
   }

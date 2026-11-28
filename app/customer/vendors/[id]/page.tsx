@@ -10,6 +10,18 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { prisma } from "@/lib/db";
 import { formatNaira } from "@/lib/money";
 
+function frontageSource(value: string | null) {
+  if (!value) return "/vendor-frontage.svg";
+  if (value.startsWith("/") && !value.startsWith("//")) return value;
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" || url.protocol === "http:") return url.toString();
+  } catch {
+    return "/vendor-frontage.svg";
+  }
+  return "/vendor-frontage.svg";
+}
+
 export default async function CustomerVendorDetailPage({
   params,
 }: {
@@ -25,6 +37,10 @@ export default async function CustomerVendorDetailPage({
       userId: true,
       businessName: true,
       description: true,
+      frontageImageUrl: true,
+      phone: true,
+      openingHours: true,
+      serviceAreas: true,
       location: true,
       pricePerKg: true,
     },
@@ -60,6 +76,15 @@ export default async function CustomerVendorDetailPage({
         ← Back to vendors
       </Button>
 
+      <div
+        role="img"
+        aria-label={`${vendor.businessName} shop frontage`}
+        className="h-56 w-full rounded-panel border border-surface-border bg-cover bg-center shadow-sm sm:h-72"
+        style={{
+          backgroundImage: `url("${encodeURI(frontageSource(vendor.frontageImageUrl)).replace(/"/g, "%22")}")`,
+        }}
+      />
+
       <header className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status="Verified" />
@@ -90,6 +115,24 @@ export default async function CustomerVendorDetailPage({
               <div>
                 <dt className="font-semibold text-ink-800">Location</dt>
                 <dd className="mt-1 leading-6 text-ink-600">{vendor.location}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-ink-800">Phone</dt>
+                <dd className="mt-1 leading-6 text-ink-600">
+                  {vendor.phone?.trim() || "Not provided"}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-ink-800">Opening hours</dt>
+                <dd className="mt-1 leading-6 text-ink-600">
+                  {vendor.openingHours?.trim() || "Not provided"}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-ink-800">Service areas</dt>
+                <dd className="mt-1 leading-6 text-ink-600">
+                  {vendor.serviceAreas?.trim() || vendor.location}
+                </dd>
               </div>
               <div>
                 <dt className="font-semibold text-ink-800">Current price</dt>

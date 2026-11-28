@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { requestPasswordReset } from "@/app/actions/auth";
 import type { ActionResult } from "@/lib/http";
 
-type State = ActionResult<{ resetToken?: string }>;
+type State = ActionResult<object>;
 
 const initialState: State = { ok: true };
 
@@ -20,7 +20,6 @@ function FieldError({ id, errors }: { id: string; errors?: string[] }) {
 
 export default function ForgotPasswordPage() {
   const [state, formAction, pending] = useActionState(requestPasswordReset, initialState);
-  const devToken = state.ok ? state.data?.resetToken : undefined;
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900 sm:px-6 sm:py-14">
@@ -36,7 +35,7 @@ export default function ForgotPasswordPage() {
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">Forgot your password?</h1>
           <p className="mt-2 text-sm text-slate-600">
-            Enter your email address and we will prepare a password reset token.
+            Enter your email address and we will send you a secure password reset link.
           </p>
 
           {state.message && (
@@ -50,22 +49,6 @@ export default function ForgotPasswordPage() {
             >
               {state.message}
             </p>
-          )}
-
-          {devToken && (
-            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-              <p className="font-semibold">Development reset token</p>
-              <p className="mt-1 text-xs">Email delivery is disabled in development.</p>
-              <code className="mt-2 block break-all rounded bg-white/70 p-2 font-mono text-xs">
-                {devToken}
-              </code>
-              <Link
-                href={`/reset-password?token=${encodeURIComponent(devToken)}`}
-                className="mt-3 inline-block font-semibold text-amber-900 underline underline-offset-4 focus:outline-none"
-              >
-                Open the reset form
-              </Link>
-            </div>
           )}
 
           <form action={formAction} className="mt-7 space-y-5" noValidate>

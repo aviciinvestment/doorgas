@@ -1,6 +1,9 @@
 import Link from "next/link";
-
+import { logout } from "@/app/actions/auth";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { Button } from "@/components/ui/Button";
+import type { CurrentUser } from "@/lib/auth";
+import { createAccountHref, dashboardHref } from "@/lib/navigation";
 
 const discoveryLinks = [
   { href: "/#how-it-works", label: "How it works" },
@@ -9,47 +12,38 @@ const discoveryLinks = [
   { href: "/#contact", label: "Contact" },
 ];
 
-function LogoMark() {
+const dashboards: Record<CurrentUser["role"], { href: string; label: string }> = {
+  ADMIN: { href: "/admin", label: "Admin dashboard" },
+  CUSTOMER: { href: "/customer", label: "Customer dashboard" },
+  DELIVERY: { href: "/delivery", label: "Delivery dashboard" },
+  VENDOR: { href: "/vendor", label: "Vendor dashboard" },
+};
+
+function LogoutButton({ className = "" }: { className?: string }) {
   return (
-    <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-800 shadow-soft">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 32 32"
-        className="h-6 w-6"
-        fill="none"
-      >
-        <path
-          d="M16 2.5C13.1 6.6 7 13.7 7 19a9 9 0 0 0 18 0c0-5.3-6.1-12.4-9-16.5Z"
-          fill="rgb(var(--accent-400))"
-        />
-        <path
-          d="M16 11.5c2.7 3 4.4 5.1 4.4 7.3a4.4 4.4 0 0 1-8.8 0c0-2.2 1.7-4.3 4.4-7.3Z"
-          fill="white"
-        />
-      </svg>
-    </span>
+    <form action={logout}>
+      <Button type="submit" variant="ghost" size="sm" className={className}>
+        Log out
+      </Button>
+    </form>
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({ user }: { user: CurrentUser | null }) {
+  const dashboard = user ? dashboards[user.role] : null;
+
   return (
     <header className="sticky top-0 z-50 border-b border-surface-border/80 bg-surface-raised/90 backdrop-blur-md">
       <div className="dg-container flex h-16 items-center justify-between gap-4 lg:h-20">
         <Link
           href="/#top"
           aria-label="DoorGas home"
-          className="flex shrink-0 items-center gap-2.5 rounded-lg dg-focus-ring"
+          className="flex shrink-0 items-center rounded-xl dg-focus-ring"
         >
-          <LogoMark />
-          <span className="font-display text-xl font-bold tracking-tight text-ink-950">
-            Door<span className="text-accent-700">Gas</span>
-          </span>
+          <BrandLogo />
         </Link>
 
-        <nav
-          aria-label="Primary"
-          className="hidden items-center gap-7 lg:flex"
-        >
+        <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex">
           {discoveryLinks.map((link) => (
             <Link
               key={link.href}
@@ -60,7 +54,7 @@ export function SiteHeader() {
             </Link>
           ))}
           <Link
-            href="/register/vendor"
+            href={user ? dashboardHref(user.role) : "/register/vendor"}
             className="rounded-md text-sm font-medium text-ink-600 transition-colors hover:text-brand-700 dg-focus-ring"
           >
             For vendors
@@ -68,17 +62,34 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-3">
-          <Link
-            href="/login"
-            className="hidden rounded-md px-2 py-1 text-sm font-semibold text-ink-800 transition-colors hover:text-brand-700 dg-focus-ring lg:inline-flex"
-          >
-            Login
-          </Link>
-          <span className="hidden sm:block">
-            <Button href="/register/customer" size="sm">
-              Get started
-            </Button>
-          </span>
+          {user && dashboard ? (
+            <>
+              <Link
+                href={dashboard.href}
+                aria-label={dashboard.label}
+                className="hidden rounded-md px-2 py-1 text-sm font-semibold text-ink-800 transition-colors hover:text-brand-700 dg-focus-ring lg:inline-flex"
+              >
+                Dashboard
+              </Link>
+              <div className="hidden sm:block">
+                <LogoutButton />
+              </div>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="hidden rounded-md px-2 py-1 text-sm font-semibold text-ink-800 transition-colors hover:text-brand-700 dg-focus-ring lg:inline-flex"
+              >
+                Login
+              </Link>
+              <span className="hidden sm:block">
+                <Button href={createAccountHref(user)} size="sm" className="dg-lift">
+                  Get started
+                </Button>
+              </span>
+            </>
+          )}
 
           <details className="relative lg:hidden">
             <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl border border-surface-border bg-white text-ink-700 dg-focus-ring [&::-webkit-details-marker]:hidden">
@@ -108,20 +119,37 @@ export function SiteHeader() {
                 ))}
                 <div className="my-2 h-px bg-surface-border" />
                 <Link
-                  href="/register/vendor"
+                  href={user ? dashboardHref(user.role) : "/register/vendor"}
                   className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800 dg-focus-ring"
                 >
                   List your business
                 </Link>
-                <Link
-                  href="/login"
-                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800 dg-focus-ring"
-                >
-                  Login
-                </Link>
-                <Button href="/register/customer" size="sm" fullWidth className="mt-2">
-                  Get started
-                </Button>
+                {user && dashboard ? (
+                  <>
+                    <Link
+                      href={dashboard.href}
+                      aria-label={dashboard.label}
+                      className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800 dg-focus-ring"
+                    >
+                      {dashboard.label}
+                    </Link>
+                    <div className="mt-1">
+                      <LogoutButton className="w-full" />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href="/login"
+                      className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800 dg-focus-ring"
+                    >
+                      Login
+                    </Link>
+                    <Button href={createAccountHref(user)} size="sm" fullWidth className="mt-2">
+                      Get started
+                    </Button>
+                  </>
+                )}
               </nav>
             </div>
           </details>

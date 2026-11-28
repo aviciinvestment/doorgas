@@ -1,5 +1,9 @@
 import Link from "next/link";
 
+import { BrandLogo } from "@/components/brand/BrandLogo";
+import type { CurrentUser } from "@/lib/auth";
+import { createAccountHref, dashboardHref, findGasHref } from "@/lib/navigation";
+
 const exploreLinks = [
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#vendors", label: "Find vendors" },
@@ -7,38 +11,29 @@ const exploreLinks = [
   { href: "/#contact", label: "Contact" },
 ];
 
-const accountLinks = [
-  { href: "/login", label: "Log in" },
-  { href: "/register/customer", label: "Create customer account" },
-  { href: "/register/vendor", label: "Register as a vendor" },
-];
+function accountLinksFor(user: CurrentUser | null) {
+  if (user) {
+    return [
+      { href: dashboardHref(user.role), label: "Dashboard" },
+      { href: findGasHref(user), label: user.role === "CUSTOMER" ? "Find gas" : "Workspace" },
+      { href: "/", label: "Home" },
+    ];
+  }
+  return [
+    { href: "/login", label: "Log in" },
+    { href: createAccountHref(null), label: "Create customer account" },
+    { href: "/register/vendor", label: "Register as a vendor" },
+  ];
+}
 
-export function SiteFooter() {
+export function SiteFooter({ user }: { user: CurrentUser | null }) {
+  const accountLinks = accountLinksFor(user);
   return (
     <footer className="border-t border-brand-900/60 bg-brand-950 text-white">
       <div className="dg-container grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:py-16">
         <div className="sm:col-span-2 lg:col-span-2">
-          <div className="flex items-center gap-2.5">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 32 32"
-                className="h-6 w-6"
-                fill="none"
-              >
-                <path
-                  d="M16 2.5C13.1 6.6 7 13.7 7 19a9 9 0 0 0 18 0c0-5.3-6.1-12.4-9-16.5Z"
-                  fill="rgb(var(--accent-400))"
-                />
-                <path
-                  d="M16 11.5c2.7 3 4.4 5.1 4.4 7.3a4.4 4.4 0 0 1-8.8 0c0-2.2 1.7-4.3 4.4-7.3Z"
-                  fill="white"
-                />
-              </svg>
-            </span>
-            <span className="font-display text-xl font-bold tracking-tight">
-              Door<span className="text-accent-300">Gas</span>
-            </span>
+          <div className="flex items-center">
+            <BrandLogo inverse />
           </div>
           <p className="mt-5 max-w-md text-sm leading-7 text-brand-100/80">
             A trusted marketplace for cooking gas. Discover verified businesses,

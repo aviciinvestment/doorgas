@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { FollowForm } from "@/components/customer/FollowForm";
+import { NearestVendorFinder } from "@/components/customer/NearestVendorFinder";
 import { requireCustomer } from "@/components/customer/guard";
 import { VendorSearchForm } from "@/components/customer/VendorSearchForm";
 import { Badge } from "@/components/ui/Badge";
@@ -99,6 +100,8 @@ export default async function CustomerVendorsPage({
           Browse verified businesses, compare current prices and follow the vendors you trust.
         </p>
       </header>
+
+      <NearestVendorFinder />
 
       <VendorSearchForm q={q} location={location} />
 

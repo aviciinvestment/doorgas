@@ -132,15 +132,19 @@ export async function updateVendorProfileAction(
   const auth = await vendorContext();
   if (!auth.ok) return auth.error;
 
-  const rawDescription = formData.get("description");
   const activeValue = formData.get("active");
+  const optionalText = (key: string) => {
+    const value = formData.get(key);
+    return typeof value === "string" && value.trim() !== "" ? value : undefined;
+  };
   const parsed = vendorProfileSchema.safeParse({
     businessName: formData.get("businessName"),
     location: formData.get("location"),
-    description:
-      typeof rawDescription === "string" && rawDescription.trim() !== ""
-        ? rawDescription
-        : undefined,
+    description: optionalText("description"),
+    frontageImageUrl: formData.get("frontageImageUrl"),
+    phone: optionalText("phone"),
+    openingHours: optionalText("openingHours"),
+    serviceAreas: optionalText("serviceAreas"),
     active: activeValue === "on" || activeValue === "true",
   });
 
@@ -158,6 +162,10 @@ export async function updateVendorProfileAction(
         businessName: parsed.data.businessName,
         location: parsed.data.location,
         description: parsed.data.description ?? null,
+        frontageImageUrl: parsed.data.frontageImageUrl ?? null,
+        phone: parsed.data.phone ?? null,
+        openingHours: parsed.data.openingHours ?? null,
+        serviceAreas: parsed.data.serviceAreas ?? null,
         active: parsed.data.active ?? false,
       },
     });
@@ -168,6 +176,8 @@ export async function updateVendorProfileAction(
   revalidatePath("/");
   revalidatePath("/vendor");
   revalidatePath("/vendor/profile");
+  revalidatePath("/customer/vendors");
+  revalidatePath("/customer/vendors/[id]");
   return { ...actionSuccess(), message: "Profile updated." };
 }
 
